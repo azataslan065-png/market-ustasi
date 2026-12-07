@@ -3,7 +3,17 @@ const CUS=[];let custId=0;
 const QX=8.5,QZ0=2.7,QDZ=1.15;
 const qPos=i=>({x:QX,z:QZ0-QDZ*i});
 function bubbleMat(ic){return new THREE.SpriteMaterial({map:emojiTex(ic),transparent:true,depthTest:false})}
+const SKINS=[0xffe6d2,0xf3cfae,0xd9a77a,0xb07a52,0x8a5a3a],HAIRS=[0x2a1a10,0x4a3220,0x6a4a30,0x8a7a6a,0xcfa860,0xe0e0e0,0x1a1a1a],PANTS=[0x2a3040,0x3a3a44,0x4a4030,0x1e2a44,0x5a4a3a,0x2a4a3a],SHOES=[0x1a1a1a,0x3a2a1a,0xe8e8e8,0x2a3a5a];
 function makeCustomerMesh(t){
+  if(!CHR.ok)return makeCustomerMeshOld(t);
+  const g=new THREE.Group(),ya=t.id==='yasli',og=t.id==='ogrenci',st=t.id==='staff';
+  const p=makePerson({skin:pick(SKINS),hair:ya?pick([0xe0e0e0,0x8a8a8a]):pick(HAIRS),top:t.col,pants:pick(PANTS),shoes:pick(SHOES),collar:st?0xffffff:pick([0xe8e8e8,t.col]),bald:!st&&Math.random()<.08,h:(ya?.95:og?.96:rnd(.97,1.04))});
+  g.add(p);g.userData.p=p;g.userData.ll={rotation:{}};g.userData.rl={rotation:{}};
+  const bub=new THREE.Sprite(bubbleMat(t.ic));bub.scale.set(.5,.5,1);bub.position.y=2.3;bub.renderOrder=10;g.add(bub);g.userData.bub=bub;
+  if(t.fam){const k=makePerson({skin:pick(SKINS),hair:pick(HAIRS),top:0xe84a8a,pants:0x3a5a9a,shoes:0xe8e8e8,h:.58});k.position.set(.55,0,.1);g.add(k);g.userData.kid=k}
+  return g;
+}
+function makeCustomerMeshOld(t){
   const g=new THREE.Group();const skin=pick([0xe8c39a,0xd2a074,0x9c6a44,0xf0d2b4]);const hairc=pick([0x2a1a10,0x5a3a1a,0x8a8a8a,0xd8b060,0x111]);
   const sc=t.id==='yasli'?.95:t.id==='ogrenci'?.97:1;
   const body=new THREE.Mesh(new THREE.BoxGeometry(.5,.7,.3),MX(t.col));body.position.y=1.15;body.castShadow=true;g.add(body);
@@ -46,7 +56,7 @@ function custMove(c,dt){
   if(!c.path.length)return true;const p=c.path[0];const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);const sp=1.5*c.spd;
   if(d<.12){c.path.shift();return !c.path.length}
   const s=Math.min(d,sp*dt);c.x+=dx/d*s;c.z+=dz/d*s;const ty=Math.atan2(dx,dz);c.mesh.rotation.y+=wrapA(ty-c.mesh.rotation.y)*Math.min(1,dt*8);
-  c.mesh.userData.ll.rotation.x=Math.sin(c.tm*8*c.spd)*.6;c.mesh.userData.rl.rotation.x=-Math.sin(c.tm*8*c.spd)*.6;return false;
+  pMove(c.mesh,c.spd);return false;
 }
 function leave(c,happy){c.st='leave';c.happy=happy;setPath(c,-6,14.5)}
 function updCustomer(c,dt){

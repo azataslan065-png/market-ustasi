@@ -1,6 +1,6 @@
 /* ---------- aşama 2: personel, kampanya, görev/başarım, kredi, rakip, araştırma, kendi marka ---------- */
 const STYPES={kasiyer:{n:'Kasiyer',ic:'🧑‍💼',wage:120,col:0x2a6ab0},raf:{n:'Raf Görevlisi',ic:'📦',wage:105,col:0x3a9a5a},depo:{n:'Depocu',ic:'🏗️',wage:115,col:0x8a6a3a},temizlik:{n:'Temizlik Görevlisi',ic:'🧹',wage:90,col:0x3ab0b0},guvenlik:{n:'Güvenlik',ic:'🛡️',wage:130,col:0x333a4a},mudur:{n:'Müdür Yardımcısı',ic:'🎩',wage:210,col:0x7a3a8a}};
-const SNAMES=['Ahmet','Ayşe','Mehmet','Fatma','Ali','Zeynep','Mustafa','Elif','Hasan','Emine','Hüseyin','Merve','İbrahim','Büşra','Murat','Selin','Emre','Derya','Burak','Esra'];
+const SNAMES=['Ahmet','Mehmet','Ali','Mustafa','Hasan','Hüseyin','İbrahim','Murat','Emre','Burak','Can','Kerem','Oğuz','Tolga','Serkan','Volkan','Yusuf','Barış','Cem','Onur'];
 let STAFF=[];const maxStaff=()=>2+Math.floor(level()/2);
 const mgrMul=()=>SAVE.staff.some(s=>s.t==='mudur')?1.15:1;
 const sSpeed=s=>(.6+.4*s.sk/100)*(.7+.3*s.sat/100)*mgrMul();
@@ -13,7 +13,7 @@ function hire(t){const T=STYPES[t];const cost=T.wage*3;if(SAVE.money<cost)return
 function ctr(k,n){SAVE.ctr=SAVE.ctr||{};SAVE.ctr[k]=(SAVE.ctr[k]||0)+(n||1)}
 function staffAI(o,dt){
   const s=o.s,sp=sSpeed(s);o.tm+=dt;
-  const walk=()=>{if(!o.path.length)return true;const p=o.path[0],dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);if(d<.15){o.path.shift();return !o.path.length}const st=Math.min(d,1.7*sp*dt);o.x+=dx/d*st;o.z+=dz/d*st;o.mesh.rotation.y+=wrapA(Math.atan2(dx,dz)-o.mesh.rotation.y)*Math.min(1,dt*8);o.mesh.userData.ll.rotation.x=Math.sin(o.tm*8)*.6;o.mesh.userData.rl.rotation.x=-Math.sin(o.tm*8)*.6;return false};
+  const walk=()=>{if(!o.path.length)return true;const p=o.path[0],dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz);if(d<.15){o.path.shift();return !o.path.length}const st=Math.min(d,1.7*sp*dt);o.x+=dx/d*st;o.z+=dz/d*st;o.mesh.rotation.y+=wrapA(Math.atan2(dx,dz)-o.mesh.rotation.y)*Math.min(1,dt*8);pMove(o.mesh,1);return false};
   if(s.t==='kasiyer'){
     if(o.path.length){walk()}else{const h=HOME.kasiyer;if(Math.hypot(o.x-h.x,o.z-h.z)>.4)o.path=pathTo(o.x,o.z,h.x,h.z);o.mesh.rotation.y+=wrapA(Math.PI-o.mesh.rotation.y)*Math.min(1,dt*5)}
     const fc=frontCustomer();if(fc&&!CO){fc.autoT=(fc.autoT||0)+dt*sp;if(fc.autoT>3.5+fc.cart.length*.35){autoServe(fc,s)}}

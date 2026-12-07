@@ -46,7 +46,7 @@ function frame(now){
     playerMove(dt);custTick(dt);truckTick(dt);
     NEAR=nearInfo();const a=$('act');if(NEAR){a.classList.remove('off');a.textContent=NEAR.lab;$('hint').style.display='block';$('hint').textContent=NEAR.h}else{a.classList.add('off');a.textContent='—';$('hint').style.display='none'}
     if(NEAR&&(IN.actEdge||(NEAR.hold&&(IN.act||SAVE.upg.auto))))doAct(NEAR,dt);IN.actEdge=false;
-    if(typeof tick2==='function')tick2(dt);if(typeof tick3==='function')tick3(dt);
+    if(typeof tick2==='function')tick2(dt);if(typeof tick3==='function')tick3(dt);personsUpdate(dt);
     saveT+=dt;if(saveT>20){saveT=0;syncBoxSave();save()}
     // duvar saati
     W.clockHand.rotation.z=-(SAVE.time/60%12)/12*Math.PI*2;
@@ -63,6 +63,7 @@ function openPause(){const B=$('pausebody');B.innerHTML='';
   const f=document.createElement('div');f.className='row';f.innerHTML='<div>FPS sınırı</div>';const fs=document.createElement('select');fs.className='sel2';[30,60,90,120].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;if(n===SET.fps)o.selected=true;fs.appendChild(o)});fs.onchange=()=>{SET.fps=+fs.value;saveSet()};f.appendChild(fs);B.appendChild(f);
   const lg=document.createElement('div');lg.className='row';lg.innerHTML='<div>Dil</div><b>Türkçe</b>';B.appendChild(lg);
   const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 20 sn ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);
+  const cr=document.createElement('div');cr.style.cssText='font-size:11px;opacity:.65;padding:8px 4px;line-height:1.4';cr.innerHTML='İnsan modeli: "man sitting" — Ace-of_spades (Sketchfab), CC-BY-4.0';B.appendChild(cr);
   openOv('pause')}
 $('bpause').onclick=openPause;$('presume').onclick=()=>closeOv('pause');$('btab').onclick=()=>{if(gameOn)openTablet()};$('tclose').onclick=()=>closeOv('tablet');
 $('preset').onclick=()=>{if(confirm('Tüm ilerleme silinsin mi?')){localStorage.removeItem(SKEY);location.reload()}};
@@ -77,5 +78,6 @@ function init(){
   b.onclick=()=>{auInit();$('start').style.display='none';PAUSED=false;gameOn=true;P.x=8.6;P.z=6.2;lastT=performance.now();if(!had){toast('Hoş geldin! Tableti aç (📱), ürün sipariş ver. Tır gelince koliyi rafa diz.',5000);SAVE.orders.push({pid:'p18_1',n:24,at:SAVE.day*1440+9*60+0,cost:0},{pid:'p42_1',n:12,at:SAVE.day*1440+9*60,cost:0},{pid:'p24_1',n:10,at:SAVE.day*1440+9*60,cost:0});SAVE.time=8*60+50}};
   requestAnimationFrame(frame);
 }
-init();
+loadChar().then(()=>{init();
 window.__mu={SAVE,P,IN,CUS,W,PBY,PRODS,cam,get NEAR(){return NEAR},openTablet,openCheckout,spawnCustomer,stockInto,hud,get CO(){return CO}};
+});
