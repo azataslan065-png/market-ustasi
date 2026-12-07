@@ -7,8 +7,8 @@ function dailyUpdate(){
   BASE.forEach((b,bi)=>{const t=SAVE.trend[bi]==null?1:SAVE.trend[bi];SAVE.trend[bi]=clamp(t+(1-t)*.15+rnd(-.05,.05),.8,1.3);const s=SAVE.supp[bi]==null?1:SAVE.supp[bi];SAVE.supp[bi]=clamp(s+(1-s)*.15+rnd(-.04,.04),.85,1.5)});
   if(Math.random()<.18){const cat=pick(CATS);BASE.forEach((b,bi)=>{if(b[1]===cat)SAVE.supp[bi]=clamp((SAVE.supp[bi]||1)*1.25,.85,1.6)});SAVE.event='📈 Tedarikçi zammı: '+cat+' ürünleri pahalandı';logEv(SAVE.event)}else SAVE.event=null;
   // raf ömrü
-  FXD.forEach(f=>{const X=SAVE.fx[f.id];X.slots.forEach((S,i)=>{if(S.p&&S.n>0&&PBY[S.p].exp<900){S.ex--;if(S.ex===-1){logEv('🤢 '+PBY[S.p].n+' bozuldu ('+f.id+')')}refreshSlot(f.id,i)}})});
-  BOXES.forEach(b=>{if(b.ex!=null&&PBY[b.pid].exp<900)b.ex--});
+  // ürünler artık bozulmaz
+
   if(typeof dayStage2==='function')dayStage2();if(typeof dayStage3==='function')dayStage3();
 }
 function endOfDay(){

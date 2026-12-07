@@ -7,7 +7,9 @@ const _tx={};
 function emojiTex(ic){if(_tx[ic])return _tx[ic];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='46px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ic,32,36);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return _tx[ic]=t}
 function textTex(txt,w,h,fg,bg,font){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}g.fillStyle=fg;g.font=font||'bold 64px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 const slotMat={};const smat=c=>slotMat[c]||(slotMat[c]=MX(c,{roughness:.6}));
+function healSpoil(){FXD.forEach(f=>{const X=SAVE.fx[f.id];if(X)X.slots.forEach(S=>{if(S.p&&S.ex<=0)S.ex=PBY[S.p]?PBY[S.p].exp:999})})}
 function buildWorld(){
+  healSpoil();
   // zemin (market) + kaldırım + yol
   const ft=document.createElement('canvas');ft.width=ft.height=128;{const g=ft.getContext('2d');g.fillStyle='#d9d5c8';g.fillRect(0,0,128,128);g.fillStyle='#c4bfaf';g.fillRect(0,0,64,64);g.fillRect(64,64,64,64)}
   const ftx=new THREE.CanvasTexture(ft);ftx.wrapS=ftx.wrapT=THREE.RepeatWrapping;ftx.repeat.set(12,10);ftx.encoding=THREE.sRGBEncoding;

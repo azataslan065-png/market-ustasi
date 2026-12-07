@@ -28,7 +28,7 @@ function nearInfo(){
   if(f){const F=f.F;
     if(P.carry){if(fxAccepts(F.f.id,P.carry.pid))return{k:'stock',f,lab:'DİZ',h:PBY[P.carry.pid].n+' → '+(F.f.type==='gond'?'raf':F.f.type==='fridge'?'buzdolabı':'dondurucu'),hold:1};}
     else{const si=slotUnderCrosshair(F);const S=si>=0?SAVE.fx[F.f.id].slots[si]:null;
-      if(S&&S.p&&S.n>0){const p=PBY[S.p];if(S.ex<0)return{k:'trash',f,si,lab:'ÇÖPE\nAT',h:'🤢 '+p.n+' bozulmuş ×'+S.n};return{k:'take',f,si,lab:'RAFTAN\nAL',h:p.ic+' '+p.n+' · stok '+S.n+' · '+fmt(myPrice(S.p))+(SAVE.day>0&&p.exp<900?' · SKT '+S.ex+' gün':'')}}}
+      if(S&&S.p&&S.n>0){const p=PBY[S.p];if(S.ex<0)return{k:'trash',f,si,lab:'ÇÖPE\nAT',h:'🤢 '+p.n+' bozulmuş ×'+S.n};return{k:'take',f,si,lab:'RAFTAN\nAL',h:p.ic+' '+p.n+' · stok '+S.n+' · '+fmt(myPrice(S.p))}}}
   }
   if(P.carry){return{k:'drop',lab:'BIRAK',h:'Koliyi yere bırak'}}
   if(Math.hypot(P.x-W.bin.x,P.z-W.bin.z)<2){return null}
@@ -124,7 +124,7 @@ function drawOrder(L){
     const lock=!unlocked(p);const c=cart[p.id]||0;const d=document.createElement('div');d.style.cssText='display:flex;gap:4px;align-items:center';
     if(lock){const s=document.createElement('small');s.textContent='Sv '+p.lvl;d.appendChild(s)}else{
       [['−',-1],['+1',1],['+10',10]].forEach(([t,v])=>d.appendChild(mkBtn(t,()=>{cart[p.id]=Math.max(0,(cart[p.id]||0)+v);renderTablet()},false)));const q=document.createElement('b');q.textContent=c;q.style.minWidth='22px';q.style.textAlign='center';d.insertBefore(q,d.children[1])}
-    const sugg=mref(p.id);const dm=DM[p.id];const st=stockOf(p.id);rowUI(L,(lock?'🔒 ':'')+(dm.hot&&!lock?'🔥 ':'')+p.ic+' <b>'+p.n+'</b>'+(dm.tags.length&&!lock?'<div style="color:#ffb74d;font-size:12px;margin-top:2px">'+dm.tags.join(' · ')+'</div>':''),'Elde '+st+' · Alış '+fmt(buyCost(p.id))+' · piyasa '+fmt(sugg)+' · '+(p.cold===1?'❄️ soğuk':p.cold===2?'🧊 dondurucu':'raf')+(p.exp<900?' · SKT '+p.exp+'g':'')+(c?' · <b style="color:#ffe27a">Sepette ×'+c+' = '+fmt(c*buyCost(p.id))+'</b>':''),d).style.opacity=lock?.5:1;
+    const sugg=mref(p.id);const dm=DM[p.id];const st=stockOf(p.id);rowUI(L,(lock?'🔒 ':'')+(dm.hot&&!lock?'🔥 ':'')+p.ic+' <b>'+p.n+'</b>'+(dm.tags.length&&!lock?'<div style="color:#ffb74d;font-size:12px;margin-top:2px">'+dm.tags.join(' · ')+'</div>':''),'Elde '+st+' · Alış '+fmt(buyCost(p.id))+' · piyasa '+fmt(sugg)+' · '+(p.cold===1?'❄️ soğuk':p.cold===2?'🧊 dondurucu':'raf')+(c?' · <b style="color:#ffe27a">Sepette ×'+c+' = '+fmt(c*buyCost(p.id))+'</b>':''),d).style.opacity=lock?.5:1;
   });
 }
 function drawPrices(L){

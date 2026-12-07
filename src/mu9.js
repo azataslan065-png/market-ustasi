@@ -180,14 +180,11 @@ function tick3(dt){
         if(!f.cold||!SAVE.fx[f.id].own)return;
         const X=SAVE.fx[f.id],lim=f.cold===2?240:150;
         if(pw.out>lim&&!X.warm){X.warm=1;let n=0;
-          X.slots.forEach((S,i)=>{if(S.p&&S.n>0&&S.ex>=0){S.ex=-1;n+=S.n;refreshSlot(f.id,i)}});
-          if(n){logEv('🌡️ Soğuk zincir koptu: '+n+' ürün bozuldu');toast('🌡️ Soğuk zincir koptu! Ürünler bozuldu',3500)}
         }
       });
     }
   }else FXD.forEach(f=>{if(SAVE.fx[f.id])SAVE.fx[f.id].warm=0});
   // kolide soğuk zincir: 3 saat yerde kalırsa bozulur
-  BOXES.forEach(b=>{if(PBY[b.pid].cold&&b.ex>=0){b.age=(b.age||0)+dt*TIMESCALE;if(b.age>180){b.ex=-1;toast('🌡️ Soğuk ürün kolisi dışarıda kaldı, bozuldu')}}});
   // kirlenme
   if(CUS.length&&isOpen()){dirtT-=dt*(SAVE.wx==='rain'?2:1);if(dirtT<=0){dirtT=rnd(20,45);const c=pick(CUS);spawnDirt(c.x+rnd(-.5,.5),clamp(c.z,-6,8))}}
   // temizlikçi: mu8.js staffAI içinde

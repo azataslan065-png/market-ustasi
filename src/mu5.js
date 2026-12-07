@@ -35,7 +35,7 @@ function wantList(t){
   // kampanya kategorisine ağırlık
   if(SAVE.camp&&SAVE.camp.until>=SAVE.day){const f=cand.filter(p=>p.cat===SAVE.camp.cat);if(f.length)cand=cand.concat(f,f,f)}
   {const ev=todayEvent();if(ev){const f=cand.filter(p=>ev.cats.includes(p.cat));if(f.length)cand=cand.concat(f,f,f)}}
-  for(let i=0;i<n;i++){const p=pick(cand);if(out.some(o=>o.pid===p.id))continue;out.push({pid:p.id,q:t.bulk?ri(2,4):(p.price<30?ri(1,3):1),got:0,st:0})}
+  for(let i=0;i<n;i++){const p=pick(cand);if(out.some(o=>o.pid===p.id))continue;const bq0=t.bulk?ri(2,4):(p.price<30?ri(1,3):1),bq1=bq0*1.2,bq=Math.floor(bq1)+(Math.random()<bq1-Math.floor(bq1)?1:0);out.push({pid:p.id,q:bq,got:0,st:0})}
   return out;
 }
 function hasStockOrKnown(p){return true}

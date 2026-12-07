@@ -273,7 +273,9 @@ const _tx={};
 function emojiTex(ic){if(_tx[ic])return _tx[ic];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.font='46px serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ic,32,36);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return _tx[ic]=t}
 function textTex(txt,w,h,fg,bg,font){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}g.fillStyle=fg;g.font=font||'bold 64px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2+4);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t}
 const slotMat={};const smat=c=>slotMat[c]||(slotMat[c]=MX(c,{roughness:.6}));
+function healSpoil(){FXD.forEach(f=>{const X=SAVE.fx[f.id];if(X)X.slots.forEach(S=>{if(S.p&&S.ex<=0)S.ex=PBY[S.p]?PBY[S.p].exp:999})})}
 function buildWorld(){
+  healSpoil();
   // zemin (market) + kaldırım + yol
   const ft=document.createElement('canvas');ft.width=ft.height=128;{const g=ft.getContext('2d');g.fillStyle='#d9d5c8';g.fillRect(0,0,128,128);g.fillStyle='#c4bfaf';g.fillRect(0,0,64,64);g.fillRect(64,64,64,64)}
   const ftx=new THREE.CanvasTexture(ft);ftx.wrapS=ftx.wrapT=THREE.RepeatWrapping;ftx.repeat.set(12,10);ftx.encoding=THREE.sRGBEncoding;
@@ -506,7 +508,7 @@ function wantList(t){
   // kampanya kategorisine ağırlık
   if(SAVE.camp&&SAVE.camp.until>=SAVE.day){const f=cand.filter(p=>p.cat===SAVE.camp.cat);if(f.length)cand=cand.concat(f,f,f)}
   {const ev=todayEvent();if(ev){const f=cand.filter(p=>ev.cats.includes(p.cat));if(f.length)cand=cand.concat(f,f,f)}}
-  for(let i=0;i<n;i++){const p=pick(cand);if(out.some(o=>o.pid===p.id))continue;out.push({pid:p.id,q:t.bulk?ri(2,4):(p.price<30?ri(1,3):1),got:0,st:0})}
+  for(let i=0;i<n;i++){const p=pick(cand);if(out.some(o=>o.pid===p.id))continue;const bq0=t.bulk?ri(2,4):(p.price<30?ri(1,3):1),bq1=bq0*1.2,bq=Math.floor(bq1)+(Math.random()<bq1-Math.floor(bq1)?1:0);out.push({pid:p.id,q:bq,got:0,st:0})}
   return out;
 }
 function hasStockOrKnown(p){return true}
@@ -613,7 +615,7 @@ function nearInfo(){
   if(f){const F=f.F;
     if(P.carry){if(fxAccepts(F.f.id,P.carry.pid))return{k:'stock',f,lab:'DİZ',h:PBY[P.carry.pid].n+' → '+(F.f.type==='gond'?'raf':F.f.type==='fridge'?'buzdolabı':'dondurucu'),hold:1};}
     else{const si=slotUnderCrosshair(F);const S=si>=0?SAVE.fx[F.f.id].slots[si]:null;
-      if(S&&S.p&&S.n>0){const p=PBY[S.p];if(S.ex<0)return{k:'trash',f,si,lab:'ÇÖPE\nAT',h:'🤢 '+p.n+' bozulmuş ×'+S.n};return{k:'take',f,si,lab:'RAFTAN\nAL',h:p.ic+' '+p.n+' · stok '+S.n+' · '+fmt(myPrice(S.p))+(SAVE.day>0&&p.exp<900?' · SKT '+S.ex+' gün':'')}}}
+      if(S&&S.p&&S.n>0){const p=PBY[S.p];if(S.ex<0)return{k:'trash',f,si,lab:'ÇÖPE\nAT',h:'🤢 '+p.n+' bozulmuş ×'+S.n};return{k:'take',f,si,lab:'RAFTAN\nAL',h:p.ic+' '+p.n+' · stok '+S.n+' · '+fmt(myPrice(S.p))}}}
   }
   if(P.carry){return{k:'drop',lab:'BIRAK',h:'Koliyi yere bırak'}}
   if(Math.hypot(P.x-W.bin.x,P.z-W.bin.z)<2){return null}
@@ -709,7 +711,7 @@ function drawOrder(L){
     const lock=!unlocked(p);const c=cart[p.id]||0;const d=document.createElement('div');d.style.cssText='display:flex;gap:4px;align-items:center';
     if(lock){const s=document.createElement('small');s.textContent='Sv '+p.lvl;d.appendChild(s)}else{
       [['−',-1],['+1',1],['+10',10]].forEach(([t,v])=>d.appendChild(mkBtn(t,()=>{cart[p.id]=Math.max(0,(cart[p.id]||0)+v);renderTablet()},false)));const q=document.createElement('b');q.textContent=c;q.style.minWidth='22px';q.style.textAlign='center';d.insertBefore(q,d.children[1])}
-    const sugg=mref(p.id);const dm=DM[p.id];const st=stockOf(p.id);rowUI(L,(lock?'🔒 ':'')+(dm.hot&&!lock?'🔥 ':'')+p.ic+' <b>'+p.n+'</b>'+(dm.tags.length&&!lock?'<div style="color:#ffb74d;font-size:12px;margin-top:2px">'+dm.tags.join(' · ')+'</div>':''),'Elde '+st+' · Alış '+fmt(buyCost(p.id))+' · piyasa '+fmt(sugg)+' · '+(p.cold===1?'❄️ soğuk':p.cold===2?'🧊 dondurucu':'raf')+(p.exp<900?' · SKT '+p.exp+'g':'')+(c?' · <b style="color:#ffe27a">Sepette ×'+c+' = '+fmt(c*buyCost(p.id))+'</b>':''),d).style.opacity=lock?.5:1;
+    const sugg=mref(p.id);const dm=DM[p.id];const st=stockOf(p.id);rowUI(L,(lock?'🔒 ':'')+(dm.hot&&!lock?'🔥 ':'')+p.ic+' <b>'+p.n+'</b>'+(dm.tags.length&&!lock?'<div style="color:#ffb74d;font-size:12px;margin-top:2px">'+dm.tags.join(' · ')+'</div>':''),'Elde '+st+' · Alış '+fmt(buyCost(p.id))+' · piyasa '+fmt(sugg)+' · '+(p.cold===1?'❄️ soğuk':p.cold===2?'🧊 dondurucu':'raf')+(c?' · <b style="color:#ffe27a">Sepette ×'+c+' = '+fmt(c*buyCost(p.id))+'</b>':''),d).style.opacity=lock?.5:1;
   });
 }
 function drawPrices(L){
@@ -1087,14 +1089,11 @@ function tick3(dt){
         if(!f.cold||!SAVE.fx[f.id].own)return;
         const X=SAVE.fx[f.id],lim=f.cold===2?240:150;
         if(pw.out>lim&&!X.warm){X.warm=1;let n=0;
-          X.slots.forEach((S,i)=>{if(S.p&&S.n>0&&S.ex>=0){S.ex=-1;n+=S.n;refreshSlot(f.id,i)}});
-          if(n){logEv('🌡️ Soğuk zincir koptu: '+n+' ürün bozuldu');toast('🌡️ Soğuk zincir koptu! Ürünler bozuldu',3500)}
         }
       });
     }
   }else FXD.forEach(f=>{if(SAVE.fx[f.id])SAVE.fx[f.id].warm=0});
   // kolide soğuk zincir: 3 saat yerde kalırsa bozulur
-  BOXES.forEach(b=>{if(PBY[b.pid].cold&&b.ex>=0){b.age=(b.age||0)+dt*TIMESCALE;if(b.age>180){b.ex=-1;toast('🌡️ Soğuk ürün kolisi dışarıda kaldı, bozuldu')}}});
   // kirlenme
   if(CUS.length&&isOpen()){dirtT-=dt*(SAVE.wx==='rain'?2:1);if(dirtT<=0){dirtT=rnd(20,45);const c=pick(CUS);spawnDirt(c.x+rnd(-.5,.5),clamp(c.z,-6,8))}}
   // temizlikçi: mu8.js staffAI içinde
@@ -1236,8 +1235,8 @@ function dailyUpdate(){
   BASE.forEach((b,bi)=>{const t=SAVE.trend[bi]==null?1:SAVE.trend[bi];SAVE.trend[bi]=clamp(t+(1-t)*.15+rnd(-.05,.05),.8,1.3);const s=SAVE.supp[bi]==null?1:SAVE.supp[bi];SAVE.supp[bi]=clamp(s+(1-s)*.15+rnd(-.04,.04),.85,1.5)});
   if(Math.random()<.18){const cat=pick(CATS);BASE.forEach((b,bi)=>{if(b[1]===cat)SAVE.supp[bi]=clamp((SAVE.supp[bi]||1)*1.25,.85,1.6)});SAVE.event='📈 Tedarikçi zammı: '+cat+' ürünleri pahalandı';logEv(SAVE.event)}else SAVE.event=null;
   // raf ömrü
-  FXD.forEach(f=>{const X=SAVE.fx[f.id];X.slots.forEach((S,i)=>{if(S.p&&S.n>0&&PBY[S.p].exp<900){S.ex--;if(S.ex===-1){logEv('🤢 '+PBY[S.p].n+' bozuldu ('+f.id+')')}refreshSlot(f.id,i)}})});
-  BOXES.forEach(b=>{if(b.ex!=null&&PBY[b.pid].exp<900)b.ex--});
+  // ürünler artık bozulmaz
+
   if(typeof dayStage2==='function')dayStage2();if(typeof dayStage3==='function')dayStage3();
 }
 function endOfDay(){
