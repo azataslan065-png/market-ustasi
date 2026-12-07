@@ -36,7 +36,7 @@ function spawnCustomer(){
   const tot=CTYPES.reduce((a,c)=>a+c.w,0);let r=Math.random()*tot,t=CTYPES[0];for(const c of CTYPES){if((r-=c.w)<=0){t=c;break}}
   const mesh=makeCustomerMesh(t);const x=-6+rnd(-.5,.5),z=14;mesh.position.set(x,0,z);scene.add(mesh);
   const c={id:++custId,t,mesh,x,z,st:'enter',path:[],pat:t.pat,pat0:t.pat,want:wantList(t),wi:-1,cart:[],sat:1,tm:0,spd:t.spd*rnd(.9,1.1),pay:Math.random()<t.card?'kart':'nakit',bag:Math.random()<t.bag,miss:0,qi:-1,tt:0};
-  setPath(c,-6,7.6);CUS.push(c);SND.door();
+  setPath(c,-6,7.6);CUS.push(c);SND.door();if(typeof thiefCheck==='function')thiefCheck(c);
 }
 const maxCust=()=>4+Math.floor(level()*1.2)+(SAVE.upg.big?4:0);
 function setPath(c,x,z){c.path=pathTo(c.x,c.z,x,z)}
@@ -75,18 +75,20 @@ function updCustomer(c,dt){
     if(c.pat<c.pat0*.35&&!c.warned){c.warned=1;say(c,'😠',3)}
     if(c.pat<=0){say(c,'🤬');c.sat=0;SAVE.today.lost+=c.cart.length;SAVE.stats.lost+=1;logEv('😠 '+c.t.n+' sıradan sıkılıp gitti');c.cart=[];leave(c,false)}
     break}
+  case 'steal':stealTick(c,dt);break;
   case 'leave':if(custMove(c,dt)){scene.remove(c.mesh);c.dead=true;rateDone(c)}break;
   }
   c.mesh.position.set(c.x,0,c.z);
 }
 const missCount={};function noteMiss(pid){missCount[pid]=(missCount[pid]||0)+1}
 function finishShopping(c){
+  if(c.thief&&c.cart.length){c.st='steal';c.path=pathTo(c.x,c.z,-6,14.5);return}
   if(!c.cart.length){say(c,'😞');c.sat=.2;leave(c,false);logEv('😞 '+c.t.n+' aradığını bulamadı');return}
   c.st='toq';c.qi=CUS.filter(o=>o.st==='toq').length;c.path=[];const q=qPos(c.qi);c.path=pathTo(c.x,c.z,q.x,q.z);
 }
 function rateDone(c){
   // memnuniyet → itibar (hareketli ortalama)
-  let s=clamp(c.sat-c.miss*.12,0,1);if(c.happy===false)s=Math.min(s,.25);
+  let s=clamp(c.sat-c.miss*.12-(typeof DIRT!=='undefined'?Math.min(.3,DIRT.length*.03):0),0,1);if(c.happy===false)s=Math.min(s,.25);
   const star=1+4*s;SAVE.rep=SAVE.rep*.97+star*.03;SAVE.stats.cust++;SAVE.today.cust++;
 }
 function frontCustomer(){const q=CUS.filter(o=>o.st==='toq');q.sort((a,b)=>a.qi-b.qi);const f=q[0];if(f&&Math.hypot(f.x-qPos(0).x,f.z-qPos(0).z)<.5&&!f.path.length)return f;return null}

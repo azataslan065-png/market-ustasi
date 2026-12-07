@@ -13,7 +13,7 @@ function playerMove(dt){
   const fx=-Math.sin(IN.yaw),fz=-Math.cos(IN.yaw),rx=Math.cos(IN.yaw),rz=-Math.sin(IN.yaw);
   let vx=(fx*-mz+rx*mx)*spd,vz=(fz*-mz+rz*mx)*spd;
   let nx=P.x+vx*dt,nz=P.z+vz*dt;[nx,nz]=colResolve(nx,nz,.35);
-  nx=clamp(nx,-11.6,11.6);if(nz<9.2+.3&&nz>9.2-.5&&(nx<-6.8||nx>-5.2))nz=P.z;
+  if(nz<9.4){nx=clamp(nx,-11.6,11.6);nz=Math.max(nz,-8.6)}else{nx=clamp(nx,-44,44);nz=Math.min(nz,40.5)}
   P.x=nx;P.z=nz;P.sp=Math.hypot(vx,vz);P.bob+=P.sp*dt*2.2;
   const th=IN.crouch?1.0:1.65;P.y+=(th-P.y)*Math.min(1,dt*9);
   cam.position.set(P.x,P.y+Math.sin(P.bob)*.03*(P.sp>0?1:0),P.z);cam.rotation.set(IN.pitch,IN.yaw,0);

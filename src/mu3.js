@@ -109,7 +109,7 @@ function refreshFixture(F){const own=SAVE.fx[F.f.id].own;F.tag.visible=!own;
 function rebuildCols(){
   W.col=W.col.filter(c=>!c.id||!c.id.startsWith('fx:'));
   // duvarlar
-  const base=[[0,-9.2,12.4,.3],[-12.2,0,.3,9.2],[12.2,0,.3,9.2],[-9.5,9.2,2.5,.3],[3.5,9.2,10,.3],[-7,9.2,.1,.3],[-5,9.2,.1,.3]];
+  const base=[[0,-9.2,12.4,.3],[-12.2,0,.3,9.2],[12.2,0,.3,9.2],[-9.5,9.2,2.5,.3],[3.6,9.2,8.6,.3]];
   W.walls=base;
   FXD.forEach(f=>{if(SAVE.fx[f.id].own)W.col.push({x:f.x,z:f.z+(f.type==='gond'?0:.0),hw:1.55,hd:f.type==='gond'?.65:.55,id:'fx:'+f.id})});
   buildGrid();

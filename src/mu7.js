@@ -9,7 +9,7 @@ function dailyUpdate(){
   // raf ömrü
   FXD.forEach(f=>{const X=SAVE.fx[f.id];X.slots.forEach((S,i)=>{if(S.p&&S.n>0&&PBY[S.p].exp<900){S.ex--;if(S.ex===-1){logEv('🤢 '+PBY[S.p].n+' bozuldu ('+f.id+')')}refreshSlot(f.id,i)}})});
   BOXES.forEach(b=>{if(b.ex!=null&&PBY[b.pid].exp<900)b.ex--});
-  if(typeof dayStage2==='function')dayStage2();
+  if(typeof dayStage2==='function')dayStage2();if(typeof dayStage3==='function')dayStage3();
 }
 function endOfDay(){
   const t=SAVE.today;let bad=0;FXD.forEach(f=>SAVE.fx[f.id].slots.forEach(S=>{if(S.p&&S.n>0&&S.ex<0)bad+=S.n}));
@@ -46,7 +46,7 @@ function frame(now){
     playerMove(dt);custTick(dt);truckTick(dt);
     NEAR=nearInfo();const a=$('act');if(NEAR){a.classList.remove('off');a.textContent=NEAR.lab;$('hint').style.display='block';$('hint').textContent=NEAR.h}else{a.classList.add('off');a.textContent='—';$('hint').style.display='none'}
     if(NEAR&&(IN.actEdge||(NEAR.hold&&(IN.act||SAVE.upg.auto))))doAct(NEAR,dt);IN.actEdge=false;
-    if(typeof tick2==='function')tick2(dt);
+    if(typeof tick2==='function')tick2(dt);if(typeof tick3==='function')tick3(dt);
     saveT+=dt;if(saveT>20){saveT=0;syncBoxSave();save()}
     // duvar saati
     W.clockHand.rotation.z=-(SAVE.time/60%12)/12*Math.PI*2;

@@ -20,6 +20,7 @@ function hud(){
 let NEAR=null;
 function nearInfo(){
   if(PAUSED)return null;
+  if(typeof nearX==='function'){const r=nearX();if(r)return r}
   const fc=frontCustomer();
   if(fc&&Math.hypot(P.x-W.cashier.x,P.z-W.cashier.z)<2.6)return{k:'co',c:fc,lab:'KASA',h:fc.t.ic+' '+fc.t.n+' bekliyor — kasaya bas'};
   if(!P.carry){const b=nearBox();if(b)return{k:'box',b,lab:'KOLİYİ\nAL',h:'Koli: '+PBY[b.pid].n+' ×'+b.n}}
@@ -34,7 +35,7 @@ function nearInfo(){
   return null;
 }
 function doAct(n,dt){
-  if(!n)return;
+  if(!n)return;if(n.run){n.run(n,dt);return}
   if(n.k==='co'){openCheckout(n.c);return}
   if(n.k==='box'){const b=n.b;P.carry={pid:b.pid,n:b.n,ex:b.ex||PBY[b.pid].exp};scene.remove(b.mesh);BOXES.splice(BOXES.indexOf(b),1);syncBoxSave();SND.pop();return}
   if(n.k==='drop'){const c=P.carry;const b={pid:c.pid,n:c.n,x:P.x-Math.sin(IN.yaw)*-1.0,z:P.z-Math.cos(IN.yaw)*1.0,y:0,r:IN.yaw,ex:c.ex};[b.x,b.z]=colResolve(b.x,b.z,.3);spawnBoxMesh(b);BOXES.push(b);syncBoxSave();P.carry=null;SND.thud();return}
