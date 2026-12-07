@@ -57,13 +57,28 @@ const CITY=[
  {id:'ev',n:'EV',x:18,col:0xa87a5a,fn:()=>{syncBoxSave();save();toast('🏠 Ev: oyun kaydedildi. Akşam markete dön!')}},
  {id:'ben',n:'BENZİNLİK',x:30,col:0xc83a3a,fn:()=>{const n=100-SAVE.gfuel;const c=Math.round(n*2);if(n<1)return toast('Jeneratör deposu dolu');if(SAVE.money<c)return toast('Yetersiz para');addMoney(-c);SAVE.gfuel=100;toast('⛽ Jeneratör yakıtı dolduruldu '+fmt(c))}}
 ];
-const KMAP={banka:'building-skyscraper-e',rest:'building-c',top:'building-h',bel:'building-f',ev:'building-a',ben:'building-d'};
+const KMAP={banka:'c/building-skyscraper-e',rest:'c/building-c',top:'i/building-f',bel:'c/building-f',ev:'s/building-type-d',ben:'i/building-h'};
+const CARK=['v/sedan','v/sedan-sports','v/suv','v/suv-luxury','v/taxi','v/hatchback-sports','v/van','v/police','v/delivery','v/truck'];
+let CAR_ROT=Math.PI/2,LAMP_ROT=0;
 function buildCityBack(){
-  if(!KC.ok)return;const sk=['building-skyscraper-a','building-skyscraper-b','building-skyscraper-c','building-skyscraper-d','building-skyscraper-e'];
-  const lo=Object.keys(KC.geo).filter(k=>k.startsWith('low-detail'));
-  for(let x=-54,i=0;x<=54;x+=12,i++)placeBld(sk[i%5],x+rnd(-1,1),58+rnd(0,3),10.5,Math.PI,false);
+  if(!KC.ok)return;const sk=['c/building-skyscraper-a','c/building-skyscraper-b','c/building-skyscraper-c','c/building-skyscraper-d','c/building-skyscraper-e'];
+  const lo=Object.keys(KC.geo).filter(k=>k.startsWith('c/low-detail'));
+  // yol karoları (10 m)
+  for(let x=-45;x<=45;x+=10)placeS('r/road-straight',x,27,10,Math.PI/2,false,.012);
+  // arka sıra: ortada gökdelen, uçlarda sanayi
+  for(let x=-54,i=0;x<=54;x+=12,i++){if(Math.abs(x)>30){const ind=['i/building-d','i/building-e','i/building-g','i/building-m','i/building-t'][i%5];placeBld(ind,x,60,9,Math.PI,false);if(i%2)placeS('i/chimney-large',x+(x>0?5:-5),66,6,0,false)}else placeBld(sk[i%5],x+rnd(-1,1),58+rnd(0,3),10.5,Math.PI,false)}
+  placeS('i/water-tower',-46,53,6,0,false);placeS('i/windmill',48,54,6,0,false);placeS('i/detail-tank-large',-38,54,5,0,false);
+  for(let i=0;i<3;i++)placeS('i/shipping-container-'+'abc'[i],-36+i*2.6,50,8,0,false);
+  placeS('i/solar-panel-landscape-group',40,52,5,Math.PI,false);
   for(let x=-60,i=0;x<=60;x+=7,i++)placeBld(lo[i%lo.length],x,76,6.5,Math.PI,false);
-  for(let z=18,i=0;z<=50;z+=11,i++){const k=['building-b','building-e','building-g'][i%3];placeBld(k,-54,z+6,8.5,Math.PI/2,false);placeBld(k,54,z+6,8.5,-Math.PI/2,false)}
+  // yanlarda banliyö evleri
+  for(let z=16,i=0;z<=52;z+=12,i++){const k=['s/building-type-b','s/building-type-e','s/building-type-f','s/building-type-k'][i%4];placeBld(k,-52,z+6,8,Math.PI/2,false);placeBld(k,52,z+6,8,-Math.PI/2,false);placeS('s/tree-large',-46,z+6,4.5,0,false);placeS('s/tree-large',46,z+6,4.5,0,false)}
+  // karşı kaldırımda ağaçlar, tabelalar
+  [-24,-12,0,12,24,36].forEach(x=>placeS('s/tree-large',x,36.4,4.2,0,false));
+  placeS('r/road-sign-street',-40,21.8,4.5,0,false);placeS('r/road-sign-stop',40,21.8,4.5,Math.PI,false);
+  // sokak lambaları
+  for(let x=-42;x<=42;x+=12)placeS('r/light-square',x,21.4,5.5,LAMP_ROT,false);
+  placeS('r/construction-cone',-14,23,4,0,false);placeS('r/construction-barrier',-15.2,23,4,0,false);
 }
 function buildCity(){
   bx(90,.1,6,0x9a9a9a,0,-.05,36.5);                       // karşı kaldırım
@@ -79,9 +94,10 @@ function buildCity(){
   // sokak lambaları + parklar
   for(let x=-40;x<=40;x+=10)bx(.2,5,.2,0x444444,x,2.5,13.2);
   // araçlar (süs)
-  W.cars=[];for(let i=0;i<5;i++){const g=new THREE.Group();const col=pick([0xc83a3a,0x3a6ac8,0xe8c83a,0x4ac878,0xe8e8e8]);bx(3.6,1,1.7,col,0,.8,0,g);bx(2,.8,1.6,col,-.2,1.6,0,g);[[-1.2,.85],[1.2,.85],[-1.2,-.85],[1.2,-.85]].forEach(p=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.3,10),MX(0x222));w.rotation.x=Math.PI/2;w.position.set(p[0],.4,p[1]);g.add(w)});g.position.set(-40+i*18,0,i%2?25:29.5);g.userData.dir=i%2?1:-1;g.rotation.y=i%2?0:Math.PI;scene.add(g);W.cars.push(g)}
+  W.cars=[];for(let i=0;i<5;i++){let g;if(KC.ok){g=new THREE.Group();const m=placeS(pick(CARK),0,0,1.6,0,true);scene.remove(m);m.rotation.y=(i%2?1:-1)*CAR_ROT;g.add(m)}else{g=new THREE.Group();bx(3.6,1,1.7,0x888888,0,.8,0,g)}
+    g.position.set(-40+i*18,0,i%2?25:29.5);g.userData.dir=i%2?1:-1;scene.add(g);W.cars.push(g)}
   // kendi aracın
-  W.own=new THREE.Group();bx(3.6,1,1.7,0x2a6ac4,0,.8,0,W.own);bx(2,.8,1.6,0x2a6ac4,-.2,1.6,0,W.own);W.own.position.set(14,0,12.2);W.own.visible=false;scene.add(W.own);
+  W.own=new THREE.Group();if(KC.ok){const m=placeS('v/van',0,0,1.6,0,true);scene.remove(m);W.own.add(m)}else{bx(3.6,1,1.7,0x2a6ac4,0,.8,0,W.own)}W.own.position.set(14,0,12.2);W.own.visible=false;scene.add(W.own);
 }
 function initCity(){buildCity();buildCityBack()}
 function nearX(){
