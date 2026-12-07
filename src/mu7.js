@@ -47,7 +47,7 @@ function frame(now){
     NEAR=nearInfo();const a=$('act');if(NEAR){a.classList.remove('off');a.textContent=NEAR.lab;$('hint').style.display='block';$('hint').textContent=NEAR.h}else{a.classList.add('off');a.textContent='—';$('hint').style.display='none'}
     if(NEAR&&(IN.actEdge||(NEAR.hold&&(IN.act||SAVE.upg.auto))))doAct(NEAR,dt);IN.actEdge=false;
     if(typeof tick2==='function')tick2(dt);if(typeof tick3==='function')tick3(dt);personsUpdate(dt);screensTick(dt);
-    saveT+=dt;if(saveT>20){saveT=0;syncBoxSave();save()}
+    saveT+=dt;if(saveT>8){saveT=0;syncBoxSave();save()}
     // duvar saati
     
   }else IN.actEdge=false;
@@ -62,7 +62,7 @@ function openPause(){const B=$('pausebody');B.innerHTML='';
   const g=document.createElement('div');g.className='row';g.innerHTML='<div>Grafik</div>';const gs=document.createElement('select');gs.className='sel2';['Düşük','Orta','Yüksek'].forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;if(i===SET.gfx)o.selected=true;gs.appendChild(o)});gs.onchange=()=>{SET.gfx=+gs.value;saveSet();applyGfx()};g.appendChild(gs);B.appendChild(g);
   const f=document.createElement('div');f.className='row';f.innerHTML='<div>FPS sınırı</div>';const fs=document.createElement('select');fs.className='sel2';[30,60,90,120].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;if(n===SET.fps)o.selected=true;fs.appendChild(o)});fs.onchange=()=>{SET.fps=+fs.value;saveSet()};f.appendChild(fs);B.appendChild(f);
   const lg=document.createElement('div');lg.className='row';lg.innerHTML='<div>Dil</div><b>Türkçe</b>';B.appendChild(lg);
-  const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 20 sn ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);
+  const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 8 sn, her dokunuşta, uygulamadan çıkarken ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);
   const cr=document.createElement('div');cr.style.cssText='font-size:11px;opacity:.65;padding:8px 4px;line-height:1.4';cr.innerHTML='İnsan modeli: "man sitting" — Ace-of_spades (Sketchfab), CC-BY-4.0';B.appendChild(cr);
   openOv('pause')}
 $('bpause').onclick=openPause;$('presume').onclick=()=>closeOv('pause');$('btab').onclick=()=>{if(gameOn)openTablet()};$('tclose').onclick=()=>closeOv('tablet');

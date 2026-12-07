@@ -106,3 +106,11 @@ function demandOf(p){
   if(fam/tot>=.08){tags.push('👨‍👩‍👧 Aileler');sc+=1.5}if(prem/tot>=.08){tags.push('💎 Premium müşteri');sc+=1.5}
   const ms=missCount[p.id]||0;if(ms>0){tags.push('😕 '+ms+' kez aranıp bulunamadı');sc+=2+Math.min(3,ms)}
   return{sc,tags,hot:sc>=3}}
+/* ---------- ilerleme kaydı: sık ve güvenli ---------- */
+let _lastSave=0;
+let _svT=0;
+function saveNow(force){const t=Date.now();if(!force&&t-_lastSave<1500){if(!_svT)_svT=setTimeout(()=>{_svT=0;saveNow(true)},1600-(t-_lastSave));return}_lastSave=t;try{syncBoxSave()}catch(e){}save()}
+['pagehide','beforeunload','blur','freeze'].forEach(ev=>addEventListener(ev,()=>saveNow(true)));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow(true)});
+document.addEventListener('click',()=>setTimeout(saveNow,60),true);   // sipariş, işe alım, satın alma vb. her dokunuştan sonra
+document.addEventListener('touchend',()=>setTimeout(saveNow,120),true);

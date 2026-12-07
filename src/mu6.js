@@ -104,7 +104,11 @@ let onSale=null;
 function openTablet(t){if(t)tab=t;openOv('tablet');renderTablet()}
 function renderTablet(){
   const T=$('ttabs');T.innerHTML='';[['ord','📦 Sipariş'],['prc','🏷️ Fiyat'],['up','🏪 Mağaza'],['st','📊 Durum']].concat(typeof EXTRA_TABS!=='undefined'?EXTRA_TABS:[]).forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;if(k===tab)b.classList.add('sel');b.onclick=()=>{tab=k;renderTablet()};T.appendChild(b)});
-  const L=$('tlist');L.innerHTML='';rowUI(L,'<b>Paran</b>',null,(()=>{const s=document.createElement('b');s.style.color='#ffe27a';s.textContent=fmt(SAVE.money);return s})());
+  const L=$('tlist');L.innerHTML='';
+  {const ks=tab==='ord'?Object.keys(cart).filter(k=>cart[k]>0):[];const ct=ks.reduce((a,k)=>a+cart[k]*buyCost(k),0),un=ks.reduce((a,k)=>a+cart[k],0),left=SAVE.money-ct;
+   const r=rowUI(L,'<b>Paran</b>',null,(()=>{const d=document.createElement('div');d.style.cssText='text-align:right;line-height:1.35';
+     d.innerHTML='<b style="color:#ffe27a;font-size:16px">'+fmt(SAVE.money)+'</b>'+(ks.length?'<div style="font-size:13px;color:#cfe3f1">Seçili: <b>'+fmt(ct)+'</b> · '+ks.length+' kalem, '+un+' adet</div><div style="font-size:13px;font-weight:800;color:'+(left<0?'#ff7a7a':'#8ff0b0')+'">'+(left<0?'Eksik: '+fmt(-left):'Kalan: '+fmt(left))+'</div>':'');return d})());
+   r.style.cssText='position:sticky;top:-1px;z-index:5;background:#16212c;box-shadow:0 4px 8px #0008'}
   if(tab==='ord')drawOrder(L);else if(tab==='prc')drawPrices(L);else if(tab==='up')drawUpgrades(L);else if(tab==='st')drawStatus(L);else if(typeof TAB_FN!=='undefined'&&TAB_FN[tab])TAB_FN[tab](L);
 }
 function nextDelivery(){const now=SAVE.day*1440+SAVE.time;const slots=[9*60,15*60];for(const d of [SAVE.day,SAVE.day+1])for(const s of slots){const t=d*1440+s;if(t>now+20)return t}return now+600}
@@ -114,13 +118,13 @@ function drawOrder(L){
   rowUI(L,'Kategori',null,sel);
   const total=Object.keys(cart).reduce((a,k)=>a+cart[k]*buyCost(k),0);
   const pend=SAVE.orders.length?'Bekleyen sipariş: '+SAVE.orders.length+' kalem':'';
-  rowUI(L,'<b>Sepet: '+fmt(total)+'</b>',pend+' · teslimat: '+delivTxt(nextDelivery()),(()=>{const d=document.createElement('div');d.appendChild(mkBtn('Sipariş ver',()=>{if(!total)return;if(SAVE.money<total){toast('Yetersiz para');return}const at=nextDelivery();Object.keys(cart).forEach(k=>{if(cart[k]>0)SAVE.orders.push({pid:k,n:cart[k],at,cost:buyCost(k)})});addMoney(-total);ctr('orders');cart={};toast('📦 Sipariş verildi, '+delivTxt(at)+' gelir');renderTablet()},!total||SAVE.money<total,'g'));return d})());
+  rowUI(L,'<b>Sepet: '+fmt(total)+'</b>',(pend?pend+' · ':'')+'teslimat: '+delivTxt(nextDelivery()),(()=>{const d=document.createElement('div');if(total)d.appendChild(mkBtn('Sepeti boşalt',()=>{cart={};renderTablet()},false,'r'));d.appendChild(mkBtn(total&&SAVE.money<total?'Yetersiz para':'Sipariş ver',()=>{if(!total)return;if(SAVE.money<total){toast('Yetersiz para');return}const at=nextDelivery();Object.keys(cart).forEach(k=>{if(cart[k]>0)SAVE.orders.push({pid:k,n:cart[k],at,cost:buyCost(k)})});addMoney(-total);ctr('orders');cart={};toast('📦 Sipariş verildi, '+delivTxt(at)+' gelir');renderTablet()},!total||SAVE.money<total,'g'));return d})());
   const HOTSEL=selCat==='🔥 Talep görenler';const DM={};PRODS.forEach(p=>DM[p.id]=demandOf(p));
   PRODS.filter(p=>HOTSEL?(unlocked(p)&&DM[p.id].sc>0):(selCat==='Hepsi'||p.cat===selCat)).sort((a,b)=>HOTSEL?DM[b.id].sc-DM[a.id].sc:0).forEach(p=>{
     const lock=!unlocked(p);const c=cart[p.id]||0;const d=document.createElement('div');d.style.cssText='display:flex;gap:4px;align-items:center';
     if(lock){const s=document.createElement('small');s.textContent='Sv '+p.lvl;d.appendChild(s)}else{
       [['−',-1],['+1',1],['+10',10]].forEach(([t,v])=>d.appendChild(mkBtn(t,()=>{cart[p.id]=Math.max(0,(cart[p.id]||0)+v);renderTablet()},false)));const q=document.createElement('b');q.textContent=c;q.style.minWidth='22px';q.style.textAlign='center';d.insertBefore(q,d.children[1])}
-    const sugg=mref(p.id);const dm=DM[p.id];const st=stockOf(p.id);rowUI(L,(lock?'🔒 ':'')+(dm.hot&&!lock?'🔥 ':'')+p.ic+' <b>'+p.n+'</b>'+(dm.tags.length&&!lock?'<div style="color:#ffb74d;font-size:12px;margin-top:2px">'+dm.tags.join(' · ')+'</div>':''),'Elde '+st+' · Alış '+fmt(buyCost(p.id))+' · piyasa '+fmt(sugg)+' · '+(p.cold===1?'❄️ soğuk':p.cold===2?'🧊 dondurucu':'raf')+(p.exp<900?' · SKT '+p.exp+'g':''),d).style.opacity=lock?.5:1;
+    const sugg=mref(p.id);const dm=DM[p.id];const st=stockOf(p.id);rowUI(L,(lock?'🔒 ':'')+(dm.hot&&!lock?'🔥 ':'')+p.ic+' <b>'+p.n+'</b>'+(dm.tags.length&&!lock?'<div style="color:#ffb74d;font-size:12px;margin-top:2px">'+dm.tags.join(' · ')+'</div>':''),'Elde '+st+' · Alış '+fmt(buyCost(p.id))+' · piyasa '+fmt(sugg)+' · '+(p.cold===1?'❄️ soğuk':p.cold===2?'🧊 dondurucu':'raf')+(p.exp<900?' · SKT '+p.exp+'g':'')+(c?' · <b style="color:#ffe27a">Sepette ×'+c+' = '+fmt(c*buyCost(p.id))+'</b>':''),d).style.opacity=lock?.5:1;
   });
 }
 function drawPrices(L){
