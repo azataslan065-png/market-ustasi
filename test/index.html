@@ -39,8 +39,8 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .tabs{display:flex;gap:5px;overflow-x:auto;margin-bottom:8px;padding-bottom:3px}
 .tabs button{background:#243444;color:#fff;border:0;border-radius:10px;padding:8px 11px;font-weight:700;font-size:13px;white-space:nowrap}
 .tabs button.sel{background:#4ac8e8;color:#111}
-#start{display:flex;background:linear-gradient(#0c1a28cc,#0c1a28ee)}
-#start h1{font-size:42px;margin:0;color:#4ac8e8;text-shadow:0 3px 0 #000a}
+#start{display:flex;background:linear-gradient(180deg,rgba(20,40,70,.25),rgba(8,22,40,.8))}
+#start h1{font-size:44px;margin:0;color:#ffd040;letter-spacing:1px;text-shadow:0 3px 0 #000a}
 #loadbar{height:8px;background:#fff2;border-radius:6px;margin:14px 0;overflow:hidden}#loadbar i{display:block;height:100%;width:0;background:#4ac8e8}
 .cash{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .cash button{background:#2d6a3a;color:#fff;border:2px solid #fff4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:15px}
@@ -65,7 +65,7 @@ input[type=range]{width:100%}
 <div id="co" class="scr"><div class="box"><h2>🧾 Kasa</h2><div id="cobody"></div></div></div>
 <div id="sum" class="scr"><div class="box"><h2 id="sumt">Gün sonu</h2><div id="sumb"></div><div style="margin-top:10px"><button class="go g" id="sumok">Yeni güne başla</button></div></div></div>
 <div id="pause" class="scr"><div class="box"><h2>⏸ Duraklatıldı</h2><div id="pausebody"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="go g" id="presume">Devam</button><button class="go r" id="preset">Sıfırla</button></div></div></div>
-<div id="start" class="scr"><div class="box" style="text-align:center"><h1>🛒 Market Ustası</h1><div style="opacity:.8;margin:6px 0">Küçük mahalle marketini büyük bir zincire dönüştür.</div><div id="loadbar"><i></i></div><button class="go g" id="bgo" style="font-size:18px;padding:12px 26px" disabled>Yükleniyor…</button><div style="font-size:12px;opacity:.6;margin-top:10px">Sol: yürü · Sağ ekranı sürükle: bak · Mavi düğme: eylem</div></div></div>
+<div id="start" class="scr"><div class="box" style="text-align:center;background:#0000;border:0;max-width:380px;overflow:visible"><h1>MARKET USTASI</h1><div style="opacity:.8;margin:6px 0">Küçük mahalle marketini büyük bir zincire dönüştür.</div><div id="loadbar"><i></i></div><button class="go g" id="bgo" style="font-size:18px;padding:12px 26px" disabled>Yükleniyor…</button><div style="font-size:12px;opacity:.6;margin-top:10px">Sol: yürü · Sağ ekranı sürükle: bak · Mavi düğme: eylem</div></div></div>
 <script>/**
  * @license
  * Copyright 2010-2021 Three.js Authors
@@ -374,7 +374,7 @@ function buildWorld(){
   for(let x=-9;x<=9;x+=6)for(let z=-6;z<=6;z+=6){const l=bx(3.2,.1,.5,MX(0xffffff,{emissive:0xfff4d8,emissiveIntensity:1.2}),x,wh-.02,z);l.castShadow=false}
   const pl=new THREE.PointLight(0xfff0d8,.5,28);pl.position.set(-5,3.1,-2);scene.add(pl);const pl2=pl.clone();pl2.position.set(6,3.1,2);scene.add(pl2);
   // tabela
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.4),new THREE.MeshBasicMaterial({map:textTex('MARKET USTASI',512,80,'#fff','#c8281c','bold 56px system-ui')}));sg.position.set(3.5,wh+1.2,9.45);scene.add(sg);W.sign=sg;
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.4),new THREE.MeshBasicMaterial({map:textTex('MARKET USTASI',512,80,'#fff','#c8281c','bold 56px system-ui'),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sg.position.set(3.5,wh+1.2,9.5);scene.add(sg);W.sign=sg;
   bx(9.2,1.6,.2,0x333333,3.5,wh+1.2,9.35);
   // kapı çerçevesi
   bx(.15,3,.3,0x444444,-7,1.5,9.2);bx(.15,3,.3,0x444444,-5,1.5,9.2);

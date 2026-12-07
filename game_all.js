@@ -299,7 +299,7 @@ function buildWorld(){
   for(let x=-9;x<=9;x+=6)for(let z=-6;z<=6;z+=6){const l=bx(3.2,.1,.5,MX(0xffffff,{emissive:0xfff4d8,emissiveIntensity:1.2}),x,wh-.02,z);l.castShadow=false}
   const pl=new THREE.PointLight(0xfff0d8,.5,28);pl.position.set(-5,3.1,-2);scene.add(pl);const pl2=pl.clone();pl2.position.set(6,3.1,2);scene.add(pl2);
   // tabela
-  const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.4),new THREE.MeshBasicMaterial({map:textTex('MARKET USTASI',512,80,'#fff','#c8281c','bold 56px system-ui')}));sg.position.set(3.5,wh+1.2,9.45);scene.add(sg);W.sign=sg;
+  const sg=new THREE.Mesh(new THREE.PlaneGeometry(9,1.4),new THREE.MeshBasicMaterial({map:textTex('MARKET USTASI',512,80,'#fff','#c8281c','bold 56px system-ui'),polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sg.position.set(3.5,wh+1.2,9.5);scene.add(sg);W.sign=sg;
   bx(9.2,1.6,.2,0x333333,3.5,wh+1.2,9.35);
   // kapı çerçevesi
   bx(.15,3,.3,0x444444,-7,1.5,9.2);bx(.15,3,.3,0x444444,-5,1.5,9.2);
