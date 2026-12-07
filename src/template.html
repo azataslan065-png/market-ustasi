@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Market Ustası</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#101820;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:#fff}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;z-index:5}
+#top{left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 10px 0;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.pill{background:rgba(15,25,35,.74);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:6px 10px;font-size:13px;line-height:1.25}
+#money{font-size:18px;font-weight:800;color:#ffe27a}
+#bar{height:6px;background:rgba(255,255,255,.15);border-radius:4px;margin-top:4px;overflow:hidden;min-width:140px}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ac8e8,#7bd44a)}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btn{pointer-events:auto;background:rgba(15,25,35,.78);border:1px solid rgba(255,255,255,.2);border-radius:14px;color:#fff;font-size:13px;font-weight:700;padding:8px 11px;cursor:pointer}
+.btn:active{transform:scale(.95)}
+#hint{left:50%;transform:translateX(-50%);bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px));text-align:center;max-width:60vw;font-size:14px;font-weight:700;text-shadow:0 1px 4px #000;background:rgba(15,25,35,.62);padding:6px 14px;border-radius:12px;display:none}
+#carry{left:50%;transform:translateX(-50%);top:max(56px,calc(env(safe-area-inset-top) + 50px));font-size:13px;font-weight:800;background:rgba(160,110,40,.85);padding:5px 12px;border-radius:12px;display:none}
+#cross{left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fffb;border:1px solid #0008}
+#toast{left:50%;transform:translateX(-50%);top:30%;font-size:19px;font-weight:800;text-shadow:0 2px 6px #000;opacity:0;transition:opacity .4s;text-align:center;max-width:80vw}
+#joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);z-index:6}
+#joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:rgba(255,255,255,.4)}
+#act{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;background:radial-gradient(#4ac8e8,#1860b0);border:3px solid #fff7;color:#fff;font-weight:900;font-size:15px;line-height:1.1;z-index:6;white-space:pre-line}
+#act.off{background:#555a;opacity:.55}
+.rb{position:fixed;z-index:6;width:54px;height:54px;border-radius:50%;background:rgba(30,60,90,.82);border:2px solid #fff6;color:#fff;font-weight:900;font-size:12px;line-height:1.05}
+#rbRun{right:max(140px,calc(env(safe-area-inset-right) + 130px));bottom:max(30px,env(safe-area-inset-bottom))}
+#rbCr{right:max(140px,calc(env(safe-area-inset-right) + 130px));bottom:max(92px,calc(env(safe-area-inset-bottom) + 70px))}
+.rb.on{background:#e08a1c}
+.scr{position:fixed;inset:0;z-index:20;background:rgba(8,14,22,.9);display:none;align-items:center;justify-content:center;overflow:auto;padding:14px}
+.scr,.scr *{touch-action:pan-x pan-y}
+.box{background:#16212c;border:1px solid #fff3;border-radius:18px;padding:16px;max-width:640px;width:100%;max-height:94vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.box h2{margin:0 0 8px;font-size:21px}
+@media(max-height:480px){.box{padding:10px;max-height:98vh}.box h2{font-size:17px;margin-bottom:4px}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #fff2;font-size:14px}
+.row small{opacity:.7;display:block}
+.go{background:#4ac8e8;color:#111;border:0;border-radius:12px;padding:8px 13px;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+.go.g{background:#7bd44a}.go.r{background:#ff7a6a}.go.y{background:#ffd24a}
+.go[disabled]{background:#555;color:#aaa}
+.tabs{display:flex;gap:5px;overflow-x:auto;margin-bottom:8px;padding-bottom:3px}
+.tabs button{background:#243444;color:#fff;border:0;border-radius:10px;padding:8px 11px;font-weight:700;font-size:13px;white-space:nowrap}
+.tabs button.sel{background:#4ac8e8;color:#111}
+#start{display:flex;background:linear-gradient(#0c1a28cc,#0c1a28ee)}
+#start h1{font-size:42px;margin:0;color:#4ac8e8;text-shadow:0 3px 0 #000a}
+#loadbar{height:8px;background:#fff2;border-radius:6px;margin:14px 0;overflow:hidden}#loadbar i{display:block;height:100%;width:0;background:#4ac8e8}
+.cash{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.cash button{background:#2d6a3a;color:#fff;border:2px solid #fff4;border-radius:10px;padding:9px 12px;font-weight:800;font-size:15px}
+.cash button.k{background:#6a4a1a}
+.big{font-size:26px;font-weight:900;color:#ffe27a}
+.chip{display:inline-block;background:#243444;border-radius:8px;padding:2px 7px;margin:2px;font-size:12px}
+input[type=range]{width:100%}
+.sel2{background:#243444;color:#fff;border:1px solid #fff3;border-radius:8px;padding:6px}
+</style></head><body>
+<div id="top" class="hud">
+  <div class="pill"><div id="money">₺0</div><div id="clock">Gün 1 · 08:00</div><div id="bar"><i></i></div><div id="lvl" style="font-size:11px;opacity:.8"></div></div>
+  <div class="pill" id="repbox" style="text-align:center">⭐ 3.0<div id="mood" style="font-size:11px;opacity:.8"></div></div>
+  <div class="btns"><button class="btn" id="btab">📱 Tablet</button><button class="btn" id="bpause">⏸</button></div>
+</div>
+<div id="cross" class="hud"></div>
+<div id="hint" class="hud"></div><div id="carry" class="hud"></div><div id="toast" class="hud"></div>
+<div id="joy"><i></i></div>
+<button id="act" class="off">—</button>
+<button class="rb" id="rbRun">KOŞ</button><button class="rb" id="rbCr">EĞİL</button>
+
+<div id="tablet" class="scr"><div class="box"><h2>📱 Market Tableti</h2><div class="tabs" id="ttabs"></div><div id="tlist"></div><div style="margin-top:10px"><button class="go" id="tclose">Kapat</button></div></div></div>
+<div id="co" class="scr"><div class="box"><h2>🧾 Kasa</h2><div id="cobody"></div></div></div>
+<div id="sum" class="scr"><div class="box"><h2 id="sumt">Gün sonu</h2><div id="sumb"></div><div style="margin-top:10px"><button class="go g" id="sumok">Yeni güne başla</button></div></div></div>
+<div id="pause" class="scr"><div class="box"><h2>⏸ Duraklatıldı</h2><div id="pausebody"></div><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="go g" id="presume">Devam</button><button class="go r" id="preset">Sıfırla</button></div></div></div>
+<div id="start" class="scr"><div class="box" style="text-align:center"><h1>🛒 Market Ustası</h1><div style="opacity:.8;margin:6px 0">Küçük mahalle marketini büyük bir zincire dönüştür.</div><div id="loadbar"><i></i></div><button class="go g" id="bgo" style="font-size:18px;padding:12px 26px" disabled>Yükleniyor…</button><div style="font-size:12px;opacity:.6;margin-top:10px">Sol: yürü · Sağ ekranı sürükle: bak · Mavi düğme: eylem</div></div></div>
+<script>%%THREE%%</script>
+<script>%%GAME%%</script>
+</body></html>
