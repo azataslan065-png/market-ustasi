@@ -95,3 +95,14 @@ function screensTick(dt){
   SCR.lastInc=SAVE.today.income;
   SCR.t=(SCR.t||0)+dt;if(SCR.t<.2)return;SCR.t=0;
   for(const s of SCR.list){const k=s.sig();if(k!==s.old){s.old=k;s.draw(s)}}}
+/* ---------- müşteri talebi: sipariş listesinde rozetler ---------- */
+const FAMC=['Oyuncak','Atıştırmalık','Bebek','Süt & Yumurta'];
+function stockOf(pid){let n=0;FXD.forEach(f=>{const X=SAVE.fx[f.id];if(X&&X.own)X.slots.forEach(S=>{if(S.p===pid&&S.n>0&&S.ex>=0)n+=S.n})});BOXES.forEach(b=>{if(b.pid===pid)n+=b.n});return n}
+function demandOf(p){
+  const tags=[];let sc=0;const tot=CTYPES.reduce((a,c)=>a+c.w,0)||1;
+  const camp=SAVE.camp&&SAVE.camp.until>=SAVE.day&&SAVE.camp.cat===p.cat;if(camp){tags.push('📣 Kampanya');sc+=3}
+  const ev=typeof todayEvent==='function'?todayEvent():null;if(ev&&ev.cats.includes(p.cat)){tags.push('🗓️ '+ev.n);sc+=3}
+  let fam=0,prem=0,chp=0;CTYPES.forEach(t=>{if(t.fam&&FAMC.includes(p.cat))fam+=t.w;if(t.prem&&p.tier===2)prem+=t.w;if(t.cheap&&(p.tier===0||p.price<20))chp+=t.w});
+  if(fam/tot>=.08){tags.push('👨‍👩‍👧 Aileler');sc+=1.5}if(prem/tot>=.08){tags.push('💎 Premium müşteri');sc+=1.5}
+  const ms=missCount[p.id]||0;if(ms>0){tags.push('😕 '+ms+' kez aranıp bulunamadı');sc+=2+Math.min(3,ms)}
+  return{sc,tags,hot:sc>=3}}

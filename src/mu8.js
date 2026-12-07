@@ -17,6 +17,13 @@ function staffAI(o,dt){
   if(s.t==='kasiyer'){
     if(o.path.length){walk()}else{const h=HOME.kasiyer;if(Math.hypot(o.x-h.x,o.z-h.z)>.4)o.path=pathTo(o.x,o.z,h.x,h.z);o.mesh.rotation.y+=wrapA(Math.PI-o.mesh.rotation.y)*Math.min(1,dt*5)}
     const fc=frontCustomer();if(fc&&!CO){fc.autoT=(fc.autoT||0)+dt*sp;if(fc.autoT>3.5+fc.cart.length*.35){autoServe(fc,s)}}
+  }else if(s.t==='temizlik'){
+    if(!o.dirt||!DIRT.includes(o.dirt)){o.dirt=null;o.cl=0;let b=1e9;DIRT.forEach(d=>{const k=Math.hypot(d.x-o.x,d.z-o.z);if(k<b){b=k;o.dirt=d}});o.path=[]}
+    const d=o.dirt;
+    if(d){const dist=Math.hypot(o.x-d.x,o.z-d.z);
+      if(dist>1.0){if(!o.path.length){o.path=pathTo(o.x,o.z,d.x,d.z);if(!o.path.length)o.path=[{x:d.x,z:d.z}]}walk()}
+      else{o.path=[];o.mesh.rotation.y+=wrapA(Math.atan2(d.x-o.x,d.z-o.z)-o.mesh.rotation.y)*Math.min(1,dt*8);o.cl=(o.cl||0)+dt*sp;if(o.cl>2.2){cleanDirt(d);o.dirt=null;o.cl=0;s.sk=Math.min(100,s.sk+.3);ctr('cleaned')}}
+    }else{if(o.path.length)walk();else{const h=HOME.temizlik;if(Math.hypot(o.x-h.x,o.z-h.z)>.5)o.path=pathTo(o.x,o.z,h.x,h.z)}}
   }else if(s.t==='raf'||s.t==='depo'){
     if(o.st==='idle'){o.w-=dt;if(o.w>0){walk();}else{o.w=1.2;const b=BOXES.find(b=>!b.taken&&FXD.some(f=>SAVE.fx[f.id].own&&fxAccepts(f.id,b.pid)&&hasRoom(f.id,b.pid)));if(b){b.taken=o;o.box=b;o.path=pathTo(o.x,o.z,b.x,b.z+.6);o.st='tobox'}else{const h=HOME[s.t];if(Math.hypot(o.x-h.x,o.z-h.z)>.6&&!o.path.length)o.path=pathTo(o.x,o.z,h.x,h.z)}}}
     else if(o.st==='tobox'){if(!BOXES.includes(o.box)){o.st='idle';o.box=null;return}if(walk()){o.carry={pid:o.box.pid,n:o.box.n,ex:o.box.ex};scene.remove(o.box.mesh);BOXES.splice(BOXES.indexOf(o.box),1);syncBoxSave();o.box=null;

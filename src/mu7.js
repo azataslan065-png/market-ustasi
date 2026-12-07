@@ -27,7 +27,7 @@ function endOfDay(){
   const gr=document.createElement('div');gr.style.cssText='display:flex;align-items:flex-end;gap:3px;height:60px;margin-top:8px';const mx=Math.max(1,...SAVE.hist.map(h=>Math.abs(h.n)));SAVE.hist.forEach(h=>{const i=document.createElement('i');i.style.cssText=`flex:1;display:block;height:${Math.max(3,Math.abs(h.n)/mx*56)}px;background:${h.n>=0?'#7bd44a':'#ff7a6a'}`;gr.appendChild(i)});B.appendChild(gr);
   openOv('sum');save();
 }
-$('sumok').onclick=()=>{closeOv('sum');SAVE.day++;SAVE.time=8*60;SAVE.today={cust:0,income:0,expense:0,lost:0,sold:0};dailyUpdate();toast('☀️ Gün '+SAVE.day+' başladı'+(SAVE.event?' · '+SAVE.event:''),3000);save()};
+$('sumok').onclick=()=>{closeOv('sum');for(const k in missCount)delete missCount[k];SAVE.day++;SAVE.time=8*60;SAVE.today={cust:0,income:0,expense:0,lost:0,sold:0};dailyUpdate();toast('☀️ Gün '+SAVE.day+' başladı'+(SAVE.event?' · '+SAVE.event:''),3000);save()};
 function truckTick(dt){
   const T=W.truck;
   if(truckSt.m==='idle'){const d=deliverDue();if(d&&gameOn){truckSt.m='in';T.position.x=-34}}

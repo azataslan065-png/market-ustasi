@@ -190,8 +190,7 @@ function tick3(dt){
   BOXES.forEach(b=>{if(PBY[b.pid].cold&&b.ex>=0){b.age=(b.age||0)+dt*TIMESCALE;if(b.age>180){b.ex=-1;toast('🌡️ Soğuk ürün kolisi dışarıda kaldı, bozuldu')}}});
   // kirlenme
   if(CUS.length&&isOpen()){dirtT-=dt*(SAVE.wx==='rain'?2:1);if(dirtT<=0){dirtT=rnd(20,45);const c=pick(CUS);spawnDirt(c.x+rnd(-.5,.5),clamp(c.z,-6,8))}}
-  // temizlikçi
-  STAFF.forEach(o=>{if(o.s.t==='temizlik'){const d=DIRT[0];if(d){if(!o.path.length&&Math.hypot(o.x-d.x,o.z-d.z)>.9)o.path=pathTo(o.x,o.z,d.x,d.z);else if(Math.hypot(o.x-d.x,o.z-d.z)<=1.1){d.t+=dt*sSpeed(o.s);if(d.t>2.2){cleanDirt(d);o.s.sk=Math.min(100,o.s.sk+.3)}}}}});
+  // temizlikçi: mu8.js staffAI içinde
   // sokak araçları
   if(W.cars)W.cars.forEach(c=>{c.position.x+=c.userData.dir*dt*6;if(c.position.x>46)c.position.x=-46;if(c.position.x<-46)c.position.x=46});
   if(COUR){COUR.t+=dt;COUR.m.position.x+=dt*9;if(COUR.t>6){scene.remove(COUR.m);COUR=null}}
