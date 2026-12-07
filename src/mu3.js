@@ -48,14 +48,12 @@ function buildWorld(){
   // kasa tezgâhı
   const cnt=bx(4.2,1.0,.9,0x4a4a52,9,.5,3.95);addCol(9,3.95,2.1,.5);bx(4.2,.08,1.0,0xd8d8d8,9,1.04,3.95);
   bx(.5,.35,.4,0x222222,7.9,1.25,3.95);                         // barkod okuyucu
-  const scr=bx(.5,.4,.08,MX(0x222222,{emissive:0x22aa66,emissiveIntensity:.8}),9.2,1.4,4.2);                      // ekran
+  // ekranlar + saat: mu10.js
   bx(1.6,.05,.7,0x333333,10.1,1.08,3.95);                         // bant
   bx(.8,.8,.5,0x6a6a70,11.2,.4,4.5);                              // yan dolap
   // kasiyer sandalyesi
   bx(.5,.1,.5,0x333333,9,.55,5.0);bx(.5,.6,.1,0x333333,9,.9,5.28);
-  // arka duvarda saat
-  const ck=new THREE.Mesh(new THREE.CircleGeometry(.5,24),new THREE.MeshBasicMaterial({color:0xfafafa}));ck.position.set(-1,2.8,-8.98);scene.add(ck);
-  W.clockHand=new THREE.Mesh(new THREE.BoxGeometry(.05,.4,.02),new THREE.MeshBasicMaterial({color:0x111}));W.clockHand.position.set(-1,2.8,-8.96);W.clockHand.geometry.translate(0,.2,0);scene.add(W.clockHand);
+  buildScreens();
   // tır (teslimat arabası)
   W.truck=buildTruck();W.truck.position.set(-30,0,13.5);scene.add(W.truck);
   // raflar
@@ -72,13 +70,20 @@ function buildFixture(f){
     for(let side=0;side<2;side++)for(let lv=0;lv<3;lv++)for(let c=0;c<2;c++){const i=side*6+lv*2+c;const sx=-.75+c*1.5,sy=.13+lv*.65,sz=side?-.3:.3;makeSlot(F,i,sx,sy,sz,side?Math.PI:0,.55,.5)}
     F.acc=[{x:f.x,z:f.z+1.35,side:0},{x:f.x,z:f.z-1.35,side:1}];
   }else if(f.type==='fridge'){
-    bx(3,2.3,.9,0x9aa8b4,0,1.15,-.1,g);bx(.08,2.1,.9,0x8a98a4,-1.5,1.15,-.1,g);bx(.08,2.1,.9,0x8a98a4,1.5,1.15,-.1,g);
-    for(let lv=0;lv<4;lv++)for(let c=0;c<2;c++){const i=lv*2+c;makeSlot(F,i,-.75+c*1.5,.18+lv*.52,.15,0,.45,.5)}
+    // içi boş dolap: arka, yanlar, üst, taban, raflar — ürünler raf üstünde durur
+    bx(3,2.3,.06,0x8a98a4,0,1.15,-.52,g);bx(.08,2.3,.9,0x9aa8b4,-1.5,1.15,-.1,g);bx(.08,2.3,.9,0x9aa8b4,1.5,1.15,-.1,g);
+    bx(3,.1,.9,0x9aa8b4,0,2.25,-.1,g);bx(3,.1,.9,0x7a8894,0,.05,-.1,g);
+    for(let lv=0;lv<4;lv++)bx(2.92,.04,.8,0xd8e4ea,0,.16+lv*.52,-.12,g);
+    for(let lv=0;lv<4;lv++)for(let c=0;c<2;c++){const i=lv*2+c;makeSlot(F,i,-.75+c*1.5,.18+lv*.52,.06,0,.45,.5)}
     F.acc=[{x:f.x,z:f.z+1.3,side:0}];
-    const gl=new THREE.Mesh(new THREE.PlaneGeometry(2.9,2.1),new THREE.MeshStandardMaterial({color:0xcfeaf6,transparent:true,opacity:.18}));gl.position.set(0,1.15,.5);g.add(gl);
+    const gl=new THREE.Mesh(new THREE.PlaneGeometry(2.9,2.1),new THREE.MeshStandardMaterial({color:0xcfeaf6,transparent:true,opacity:.18}));gl.position.set(0,1.15,.4);g.add(gl);
   }else{
-    bx(3,.8,1.2,0xe8e8f0,0,.4,0,g);bx(2.8,.06,1.0,MX(0xbfe6f4,{transparent:true,opacity:.4}),0,.86,0,g);
-    for(let r=0;r<2;r++)for(let c=0;c<3;c++){const i=r*3+c;makeSlot(F,i,-1+c*1,.5,-.25+r*.5,0,.3,.4)}
+    // sandık tipi: alt gövde + iç taban + dört kenar, üstü cam kapak; ürünler içeride görünür
+    bx(3,.42,1.2,0xe8e8f0,0,.21,0,g);
+    bx(3,.38,.08,0xe8e8f0,0,.61,.56,g);bx(3,.38,.08,0xe8e8f0,0,.61,-.56,g);bx(.08,.38,1.2,0xe8e8f0,-1.46,.61,0,g);bx(.08,.38,1.2,0xe8e8f0,1.46,.61,0,g);
+    bx(2.84,.02,1.04,0xcfe8f2,0,.43,0,g);
+    bx(2.9,.03,1.1,MX(0xbfe6f4,{transparent:true,opacity:.35}),0,.82,0,g);
+    for(let r=0;r<2;r++)for(let c=0;c<3;c++){const i=r*3+c;makeSlot(F,i,-1+c*1,.44,-.27+r*.54,0,.3,.4)}
     F.acc=[{x:f.x,z:f.z+1.3,side:0}];
   }
   // alınmamış: yarı saydam taşıyıcı

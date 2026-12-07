@@ -46,10 +46,10 @@ function frame(now){
     playerMove(dt);custTick(dt);truckTick(dt);
     NEAR=nearInfo();const a=$('act');if(NEAR){a.classList.remove('off');a.textContent=NEAR.lab;$('hint').style.display='block';$('hint').textContent=NEAR.h}else{a.classList.add('off');a.textContent='—';$('hint').style.display='none'}
     if(NEAR&&(IN.actEdge||(NEAR.hold&&(IN.act||SAVE.upg.auto))))doAct(NEAR,dt);IN.actEdge=false;
-    if(typeof tick2==='function')tick2(dt);if(typeof tick3==='function')tick3(dt);personsUpdate(dt);
+    if(typeof tick2==='function')tick2(dt);if(typeof tick3==='function')tick3(dt);personsUpdate(dt);screensTick(dt);
     saveT+=dt;if(saveT>20){saveT=0;syncBoxSave();save()}
     // duvar saati
-    W.clockHand.rotation.z=-(SAVE.time/60%12)/12*Math.PI*2;
+    
   }else IN.actEdge=false;
   hudT+=dt;if(hudT>.25){hudT=0;hud()}
   renderer.render(scene,cam);
