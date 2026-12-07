@@ -57,13 +57,21 @@ const CITY=[
  {id:'ev',n:'EV',x:18,col:0xa87a5a,fn:()=>{syncBoxSave();save();toast('🏠 Ev: oyun kaydedildi. Akşam markete dön!')}},
  {id:'ben',n:'BENZİNLİK',x:30,col:0xc83a3a,fn:()=>{const n=100-SAVE.gfuel;const c=Math.round(n*2);if(n<1)return toast('Jeneratör deposu dolu');if(SAVE.money<c)return toast('Yetersiz para');addMoney(-c);SAVE.gfuel=100;toast('⛽ Jeneratör yakıtı dolduruldu '+fmt(c))}}
 ];
+const KMAP={banka:'building-skyscraper-e',rest:'building-c',top:'building-h',bel:'building-f',ev:'building-a',ben:'building-d'};
+function buildCityBack(){
+  if(!KC.ok)return;const sk=['building-skyscraper-a','building-skyscraper-b','building-skyscraper-c','building-skyscraper-d','building-skyscraper-e'];
+  const lo=Object.keys(KC.geo).filter(k=>k.startsWith('low-detail'));
+  for(let x=-54,i=0;x<=54;x+=12,i++)placeBld(sk[i%5],x+rnd(-1,1),58+rnd(0,3),10.5,Math.PI,false);
+  for(let x=-60,i=0;x<=60;x+=7,i++)placeBld(lo[i%lo.length],x,76,6.5,Math.PI,false);
+  for(let z=18,i=0;z<=50;z+=11,i++){const k=['building-b','building-e','building-g'][i%3];placeBld(k,-54,z+6,8.5,Math.PI/2,false);placeBld(k,54,z+6,8.5,-Math.PI/2,false)}
+}
 function buildCity(){
   bx(90,.1,6,0x9a9a9a,0,-.05,36.5);                       // karşı kaldırım
   bx(90,.1,10,0x6a8a5a,0,-.1,46);
   CITY.forEach((b,i)=>{
-    bx(9,8,8,b.col,b.x,4,45);bx(9.4,.5,8.4,0x333333,b.x,8.2,45);
-    const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.2),new THREE.MeshBasicMaterial({map:textTex(b.n,320,56,'#fff','rgba(20,20,30,.9)','bold 34px system-ui')}));sg.position.set(b.x,6.6,40.95);sg.rotation.y=Math.PI;scene.add(sg);
-    bx(2,3,.3,0x222a30,b.x,1.5,40.9);
+    if(KC.ok){const m=placeBld(KMAP[b.id],b.x,46,7.5,Math.PI,true);b.front=46-KC.info[KMAP[b.id]].d*m.scale.x/2}else{bx(9,8,8,b.col,b.x,4,45);bx(9.4,.5,8.4,0x333333,b.x,8.2,45)}
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.2),new THREE.MeshBasicMaterial({map:textTex(b.n,320,56,'#fff','rgba(20,20,30,.9)','bold 34px system-ui')}));sg.position.set(b.x,KC.ok?3.4:6.6,KC.ok?b.front-.15:40.95);if(KC.ok)sg.scale.set(.75,.8,1);sg.rotation.y=Math.PI;scene.add(sg);
+    if(!KC.ok)bx(2,3,.3,0x222a30,b.x,1.5,40.9);
     const mk=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,.05,20),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.5}));mk.position.set(b.x,.06,38.4);scene.add(mk);
     W.col.push({x:b.x,z:45,hw:4.5,hd:4,id:'city'});b.z=38.4});
   // gaz pompaları (benzinlik)
@@ -75,7 +83,7 @@ function buildCity(){
   // kendi aracın
   W.own=new THREE.Group();bx(3.6,1,1.7,0x2a6ac4,0,.8,0,W.own);bx(2,.8,1.6,0x2a6ac4,-.2,1.6,0,W.own);W.own.position.set(14,0,12.2);W.own.visible=false;scene.add(W.own);
 }
-buildCity();
+function initCity(){buildCity();buildCityBack()}
 function nearX(){
   if(PAUSED)return null;
   // şehir noktaları

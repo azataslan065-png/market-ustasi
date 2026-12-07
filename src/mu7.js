@@ -70,7 +70,7 @@ $('preset').onclick=()=>{if(confirm('Tüm ilerleme silinsin mi?')){localStorage.
 window.marketGeri=()=>{if(_uiopen()&&$('start').style.display!=='flex'){['tablet','co','sum','pause'].forEach(i=>$(i).style.display==='flex'&&closeOv(i));return true}return false};
 /* başlat */
 function init(){
-  buildWorld();const had=loadSave();SAVE.staff=Array.isArray(SAVE.staff)?SAVE.staff:[];SAVE.ctr=SAVE.ctr||{};SAVE.own=SAVE.own||{};syncStaff();rebuildBoxes();FXD.forEach(f=>refreshFixture(W.fx[f.id]));rebuildCols();
+  buildWorld();initCity();const had=loadSave();SAVE.staff=Array.isArray(SAVE.staff)?SAVE.staff:[];SAVE.ctr=SAVE.ctr||{};SAVE.own=SAVE.own||{};syncStaff();rebuildBoxes();FXD.forEach(f=>refreshFixture(W.fx[f.id]));rebuildCols();
   if(!had){ // başlangıç: birkaç ürün hazır
     const seed=[['p0_1',10],['p18_1',12],['p35_1',10]];seed.forEach(([pid,n])=>{});
   }
@@ -78,6 +78,6 @@ function init(){
   b.onclick=()=>{auInit();$('start').style.display='none';PAUSED=false;gameOn=true;P.x=8.6;P.z=6.2;lastT=performance.now();if(!had){toast('Hoş geldin! Tableti aç (📱), ürün sipariş ver. Tır gelince koliyi rafa diz.',5000);SAVE.orders.push({pid:'p18_1',n:24,at:SAVE.day*1440+9*60+0,cost:0},{pid:'p42_1',n:12,at:SAVE.day*1440+9*60,cost:0},{pid:'p24_1',n:10,at:SAVE.day*1440+9*60,cost:0});SAVE.time=8*60+50}};
   requestAnimationFrame(frame);
 }
-loadChar().then(()=>{init();
+Promise.all([loadChar(),loadCity()]).then(()=>{init();
 window.__mu={SAVE,P,IN,CUS,W,PBY,PRODS,cam,get NEAR(){return NEAR},openTablet,openCheckout,spawnCustomer,stockInto,hud,get CO(){return CO}};
 });

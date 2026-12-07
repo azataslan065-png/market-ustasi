@@ -112,3 +112,25 @@ function staffSeat(){
     const home=!o.path.length&&Math.hypot(o.x-h.x,o.z-h.z)<.5&&Math.abs(wrapA(Math.PI-o.mesh.rotation.y))<.2;
     if(home&&!p.userData.mv)personSit(p);else if(p.userData.mode==='sit'&&(o.path.length||Math.hypot(o.x-h.x,o.z-h.z)>.7))personStand(p)});
 }
+/* ---------- şehir binaları: Kenney "City Kit (Commercial)" (CC0) ---------- */
+const KC={ok:false,geo:{},mat:null,info:{}};
+function loadCity(){
+  return new Promise(res=>{try{
+    const bin=Uint8Array.from(atob(CITY_B64),c=>c.charCodeAt(0));const hl=new DataView(bin.buffer).getUint32(0,true);
+    const H=JSON.parse(new TextDecoder().decode(bin.subarray(4,4+hl)));const base=4+hl;
+    const sl=(o,n,T)=>new T(bin.buffer.slice(base+o,base+o+n*T.BYTES_PER_ELEMENT));
+    for(const k in H.models){const m=H.models[k];const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.BufferAttribute(sl(m.pos,m.nv*3,Float32Array),3));
+      g.setAttribute('normal',new THREE.BufferAttribute(sl(m.nrm,m.nv*3,Int8Array),3,true));
+      g.setAttribute('uv',new THREE.BufferAttribute(sl(m.uv,m.nv*2,Float32Array),2));
+      g.setIndex(new THREE.BufferAttribute(sl(m.ix,m.ni,Uint16Array),1));g.computeBoundingSphere();KC.geo[k]=g;KC.info[k]={w:m.mx[0]-m.mn[0],h:m.mx[1]-m.mn[1],d:m.mx[2]-m.mn[2]}}
+    const bl=new Blob([bin.subarray(base+H.tex.off,base+H.tex.off+H.tex.len)],{type:'image/png'});const im=new Image();
+    im.onload=()=>{const T=new THREE.Texture(im);T.flipY=false;T.encoding=THREE.sRGBEncoding;T.generateMipmaps=false;T.minFilter=THREE.LinearFilter;T.magFilter=THREE.LinearFilter;T.needsUpdate=true;
+      KC.mat=new THREE.MeshStandardMaterial({map:T,roughness:.85,metalness:0});KC.ok=true;res(true)};
+    im.onerror=()=>res(false);im.src=URL.createObjectURL(bl);
+  }catch(e){console.error('city',e);res(false)}});
+}
+function placeBld(name,x,z,wantW,rotY,shadow){
+  const g=KC.geo[name];if(!g)return null;const s=wantW/KC.info[name].w;
+  const m=new THREE.Mesh(g,KC.mat);m.scale.setScalar(s);m.position.set(x,0,z);m.rotation.y=rotY||0;m.castShadow=!!shadow;m.receiveShadow=true;scene.add(m);return m;
+}
