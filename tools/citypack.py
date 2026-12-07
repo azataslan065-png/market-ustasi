@@ -3,6 +3,9 @@ K={'c':'/tmp/kc','i':'/tmp/k_industrial','s':'/tmp/k_suburban','r':'/tmp/k_roads
 CT={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32}
 NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
 def L(kit):return [os.path.basename(f)[:-4] for f in os.listdir(K[kit]+'/Models/GLB format') if f.endswith('.glb')]
+import sys
+OUT=sys.argv[2] if len(sys.argv)>2 else '/home/claude/market-ustasi/src/city_data.js'
+SEL_K={'c':['building-a','building-b','building-c','building-d','building-e','building-skyscraper-a'],'i':['windmill','water-tower','detail-tank','detail-tank-large','shipping-container-a','shipping-container-b','shipping-container-c','solar-panel-landscape-group','building-h','chimney-medium'],'s':['building-type-a','building-type-b','building-type-c','building-type-d','building-type-e','building-type-f','building-type-g','building-type-h','building-type-i','building-type-k','building-type-l','tree-large','tree-small','fence','fence-low','planter','path-short','driveway-short'],'r':['road-straight','road-crossing','road-end','road-side','light-square','light-curved','road-sign-stop','road-sign-street','construction-cone','construction-barrier','electricity-pole'],'v':['sedan','taxi','suv','van','delivery','truck','police','hatchback-sports','tractor']}
 SEL={
  'c':[n for n in L('c') if n not in('building-i','building-j','building-l','building-m','building-n','building-k')],
  'i':['building-d','building-e','building-f','building-g','building-h','building-m','building-t','chimney-basic','chimney-large','chimney-medium','detail-tank','detail-tank-large','shipping-container-a','shipping-container-b','shipping-container-c','solar-panel-landscape-group','solar-panel-portrait-group','water-tower','windmill'],
@@ -20,6 +23,9 @@ buf=bytearray();hdr={'models':{},'tex':{}}
 def put(a):
     while len(buf)%4:buf.append(0)
     o=len(buf);buf.extend(a.tobytes());return o
+SEL_I={'c':['building-a','building-b','building-c','building-d','building-e','building-f','building-g','building-h','building-skyscraper-a','building-skyscraper-b','building-skyscraper-c','building-skyscraper-d','building-skyscraper-e'],'i':['building-d','building-e','building-f','building-g','building-h','building-m','building-t','chimney-large','water-tower','shipping-container-a','shipping-container-b','shipping-container-c','solar-panel-landscape-group'],'s':['tree-large','tree-small'],'r':['light-square','light-square-double','light-curved','construction-cone','construction-barrier','road-sign-stop','road-sign-street','dumpster','electricity-pole'],'v':['truck','delivery','van','tractor','suv','sedan','sedan-sports','taxi','police','hatchback-sports']}
+if len(sys.argv)>1 and sys.argv[1]=='koy':SEL=SEL_K
+if len(sys.argv)>1 and sys.argv[1]=='insaat':SEL=SEL_I
 for kit,names in SEL.items():
     d=K[kit]+'/Models/GLB format/'
     hdr['tex'][kit]=dict(off=put(np.frombuffer(open(d+'Textures/colormap.png','rb').read(),np.uint8)),len=os.path.getsize(d+'Textures/colormap.png'))
@@ -49,4 +55,4 @@ for kit,names in SEL.items():
 hj=json.dumps(hdr,separators=(',',':')).encode()
 while len(hj)%4:hj+=b' '
 blob=struct.pack('<I',len(hj))+hj+bytes(buf);print(len(blob),len(hdr['models']))
-open('/home/claude/market-ustasi/src/city_data.js','w').write('const CITY_B64="'+base64.b64encode(blob).decode()+'";\n')
+open(OUT,'w').write('const CITY_B64="'+base64.b64encode(blob).decode()+'";\n')
