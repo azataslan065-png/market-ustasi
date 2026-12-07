@@ -113,7 +113,7 @@ function drawOrder(L){
   rowUI(L,'Kategori',null,sel);
   const total=Object.keys(cart).reduce((a,k)=>a+cart[k]*buyCost(k),0);
   const pend=SAVE.orders.length?'Bekleyen sipariş: '+SAVE.orders.length+' kalem':'';
-  rowUI(L,'<b>Sepet: '+fmt(total)+'</b>',pend+' · teslimat: '+delivTxt(nextDelivery()),(()=>{const d=document.createElement('div');d.appendChild(mkBtn('Sipariş ver',()=>{if(!total)return;if(SAVE.money<total){toast('Yetersiz para');return}const at=nextDelivery();Object.keys(cart).forEach(k=>{if(cart[k]>0)SAVE.orders.push({pid:k,n:cart[k],at,cost:buyCost(k)})});addMoney(-total);cart={};toast('📦 Sipariş verildi, '+delivTxt(at)+' gelir');renderTablet()},!total||SAVE.money<total,'g'));return d})());
+  rowUI(L,'<b>Sepet: '+fmt(total)+'</b>',pend+' · teslimat: '+delivTxt(nextDelivery()),(()=>{const d=document.createElement('div');d.appendChild(mkBtn('Sipariş ver',()=>{if(!total)return;if(SAVE.money<total){toast('Yetersiz para');return}const at=nextDelivery();Object.keys(cart).forEach(k=>{if(cart[k]>0)SAVE.orders.push({pid:k,n:cart[k],at,cost:buyCost(k)})});addMoney(-total);ctr('orders');cart={};toast('📦 Sipariş verildi, '+delivTxt(at)+' gelir');renderTablet()},!total||SAVE.money<total,'g'));return d})());
   PRODS.filter(p=>selCat==='Hepsi'||p.cat===selCat).forEach(p=>{
     const lock=!unlocked(p);const c=cart[p.id]||0;const d=document.createElement('div');d.style.cssText='display:flex;gap:4px;align-items:center';
     if(lock){const s=document.createElement('small');s.textContent='Sv '+p.lvl;d.appendChild(s)}else{

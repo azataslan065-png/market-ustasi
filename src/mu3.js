@@ -82,7 +82,7 @@ function buildFixture(f){
     F.acc=[{x:f.x,z:f.z+1.3,side:0}];
   }
   // alınmamış: yarı saydam taşıyıcı
-  F.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex('🛒 SATIN AL',256,64,'#fff','rgba(0,0,0,.6)','bold 30px system-ui'),transparent:true,depthTest:false}));F.tag.scale.set(2.2,.55,1);F.tag.position.set(0,2.8,0);F.tag.renderOrder=9;g.add(F.tag);
+  F.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex('🛒 SATIN AL',256,64,'#fff','rgba(0,0,0,.6)','bold 30px system-ui'),transparent:true,depthTest:false}));F.tag.scale.set(1.5,.375,1);F.tag.position.set(0,2.8,0);F.tag.renderOrder=9;g.add(F.tag);
   g.visible=true;refreshFixture(F);
 }
 function makeSlot(F,i,x,y,z,rotY,h,d){

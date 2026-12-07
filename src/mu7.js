@@ -45,7 +45,7 @@ function frame(now){
     if(P.closing&&(CUS.length===0||SAVE.time>=23*60)){P.closing=false;CUS.forEach(c=>scene.remove(c.mesh));CUS.length=0;endOfDay()}
     playerMove(dt);custTick(dt);truckTick(dt);
     NEAR=nearInfo();const a=$('act');if(NEAR){a.classList.remove('off');a.textContent=NEAR.lab;$('hint').style.display='block';$('hint').textContent=NEAR.h}else{a.classList.add('off');a.textContent='—';$('hint').style.display='none'}
-    if(NEAR&&(IN.actEdge||(NEAR.hold&&IN.act)))doAct(NEAR,dt);IN.actEdge=false;
+    if(NEAR&&(IN.actEdge||(NEAR.hold&&(IN.act||SAVE.upg.auto))))doAct(NEAR,dt);IN.actEdge=false;
     if(typeof tick2==='function')tick2(dt);
     saveT+=dt;if(saveT>20){saveT=0;syncBoxSave();save()}
     // duvar saati
@@ -69,7 +69,7 @@ $('preset').onclick=()=>{if(confirm('Tüm ilerleme silinsin mi?')){localStorage.
 window.marketGeri=()=>{if(_uiopen()&&$('start').style.display!=='flex'){['tablet','co','sum','pause'].forEach(i=>$(i).style.display==='flex'&&closeOv(i));return true}return false};
 /* başlat */
 function init(){
-  buildWorld();const had=loadSave();rebuildBoxes();FXD.forEach(f=>refreshFixture(W.fx[f.id]));rebuildCols();
+  buildWorld();const had=loadSave();SAVE.staff=Array.isArray(SAVE.staff)?SAVE.staff:[];SAVE.ctr=SAVE.ctr||{};SAVE.own=SAVE.own||{};syncStaff();rebuildBoxes();FXD.forEach(f=>refreshFixture(W.fx[f.id]));rebuildCols();
   if(!had){ // başlangıç: birkaç ürün hazır
     const seed=[['p0_1',10],['p18_1',12],['p35_1',10]];seed.forEach(([pid,n])=>{});
   }

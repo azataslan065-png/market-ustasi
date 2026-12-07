@@ -24,6 +24,7 @@ function wantList(t){
   if(t.fam){const f=cand.filter(p=>['Oyuncak','Atıştırmalık','Bebek','Süt & Yumurta'].includes(p.cat));if(f.length)cand=cand.concat(f,f)}
   // kampanya kategorisine ağırlık
   if(SAVE.camp&&SAVE.camp.until>=SAVE.day){const f=cand.filter(p=>p.cat===SAVE.camp.cat);if(f.length)cand=cand.concat(f,f,f)}
+  {const ev=todayEvent();if(ev){const f=cand.filter(p=>ev.cats.includes(p.cat));if(f.length)cand=cand.concat(f,f,f)}}
   for(let i=0;i<n;i++){const p=pick(cand);if(out.some(o=>o.pid===p.id))continue;out.push({pid:p.id,q:t.bulk?ri(2,4):(p.price<30?ri(1,3):1),got:0,st:0})}
   return out;
 }
@@ -39,7 +40,8 @@ function spawnCustomer(){
 }
 const maxCust=()=>4+Math.floor(level()*1.2)+(SAVE.upg.big?4:0);
 function setPath(c,x,z){c.path=pathTo(c.x,c.z,x,z)}
-function say(c,ic,t){c.mesh.userData.bub.material=bubbleMat(ic);c.mesh.userData.bub.visible=true;c.bubT=t||2.2}
+function sayTxt(c,txt){const b=c.mesh.userData.bub;b.material=new THREE.SpriteMaterial({map:textTex(txt,320,80,'#222','#fff','bold 34px system-ui'),transparent:true,depthTest:false});b.scale.set(1.5,.375,1);b.visible=true;c.bubT=2.6;c.txtB=1}
+function say(c,ic,t){if(c.txtB){c.mesh.userData.bub.scale.set(.5,.5,1);c.txtB=0}c.mesh.userData.bub.material=bubbleMat(ic);c.mesh.userData.bub.visible=true;c.bubT=t||2.2}
 function custMove(c,dt){
   if(!c.path.length)return true;const p=c.path[0];const dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz);const sp=1.5*c.spd;
   if(d<.12){c.path.shift();return !c.path.length}
@@ -57,14 +59,14 @@ function updCustomer(c,dt){
     c.wait-=dt;if(c.wait>0)break;
     c.wi++;if(c.wi>=c.want.length){finishShopping(c);break}
     const w=c.want[c.wi],p=PBY[w.pid];const st=findStock(w.pid);
-    if(!st){w.st=2;c.miss++;say(c,'😕');c.wait=.5;SAVE.today.lost+=1;noteMiss(w.pid);break}
-    const ratio=myPrice(w.pid)/mref(w.pid);const lim=1.12+.2/c.t.sens;
+    if(!st){w.st=2;c.miss++;sayTxt(c,p.n+' bitmiş!');c.wait=.5;SAVE.today.lost+=1;noteMiss(w.pid);break}
+    const ratio=campPrice(w.pid)/mref(w.pid);const lim=1.12+.2/c.t.sens;
     if(ratio>lim){w.st=3;say(c,'💸');c.wait=.6;c.sat-=.12;break}
     if(ratio>1.0&&Math.random()<(ratio-1)*3*c.t.sens){w.st=3;say(c,'💸');c.wait=.6;c.sat-=.08;break}
     w.fid=st.fid;w.slot=st.i;const F=W.fx[st.fid];const a=F.acc.reduce((b,q)=>Math.hypot(q.x-c.x,q.z-c.z)<Math.hypot(b.x-c.x,b.z-c.z)?q:b);
     c.path=pathTo(c.x,c.z,a.x+rnd(-.5,.5),a.z+(a.side===1?-.05:.05));c.walking=true;break}
   case 'pick':{c.wait-=dt;if(c.wait>0)break;const w=c.want[c.wi],S=SAVE.fx[w.fid].slots[w.slot];
-    if(S.p===w.pid&&S.n>0){const k=Math.min(w.q,S.n);S.n-=k;if(S.n<=0){S.p='';S.ex=0}refreshSlot(w.fid,w.slot);const bad=S.ex<0&&S.p;const pr=myPrice(w.pid);c.cart.push({pid:w.pid,q:k,pr,bad:S.ex<0});w.st=1;SND.pop();if(S.ex<0){c.sat-=.5;say(c,'🤢');SAVE.today.lost+=0}}
+    if(S.p===w.pid&&S.n>0){const k=Math.min(w.q,S.n);S.n-=k;if(S.n<=0){S.p='';S.ex=0}refreshSlot(w.fid,w.slot);const bad=S.ex<0&&S.p;const pr=campPrice(w.pid);c.cart.push({pid:w.pid,q:k,pr,bad:S.ex<0});w.st=1;SND.pop();if(S.ex<0){c.sat-=.5;say(c,'🤢');SAVE.today.lost+=0}}
     else{w.st=2;say(c,'😕');c.miss++;noteMiss(w.pid)}
     c.st='shop';c.wait=.2;break}
   case 'toq':{c.pat-=dt*(c.t.mad||1);if(c.walking){if(custMove(c,dt)){c.walking=false}}else{ // sıraya yürü
@@ -92,7 +94,7 @@ function logEv(t){SAVE.log.unshift(t);if(SAVE.log.length>30)SAVE.log.pop()}
 let spawnT=0;
 function custTick(dt){
   const open=isOpen();
-  if(open){spawnT-=dt;if(spawnT<=0){const hr=SAVE.time/60;const peak=(hr>=12&&hr<14)||(hr>=17&&hr<20)?1.7:1;const repM=.55+.17*SAVE.rep;const campM=SAVE.camp&&SAVE.camp.until>=SAVE.day?1.35:1;const priceM=1/(.6+.4*avgPriceIdx());spawnT=(12/(peak*repM*campM*priceM))*rnd(.7,1.3)/(1+level()*.04);spawnCustomer()}}
+  if(open){spawnT-=dt;if(spawnT<=0){const hr=SAVE.time/60;const peak=(hr>=12&&hr<14)||(hr>=17&&hr<20)?1.7:1;const repM=.55+.17*SAVE.rep;const campM=(SAVE.camp&&SAVE.camp.until>=SAVE.day?1.35:1)*(todayEvent()?todayEvent().mul:1)*(SAVE.upg.loyal?1.12:1)*rivalMul();const priceM=1/(.6+.4*avgPriceIdx());spawnT=(12/(peak*repM*campM*priceM))*rnd(.7,1.3)/(1+level()*.04);spawnCustomer()}}
   CUS.forEach(c=>updCustomer(c,dt));
   for(let i=CUS.length-1;i>=0;i--)if(CUS[i].dead)CUS.splice(i,1);
 }

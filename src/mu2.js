@@ -49,7 +49,7 @@ FXD.forEach(f=>{f.ns=f.type==='gond'?12:f.type==='fridge'?8:6});
 const FXBY={};FXD.forEach(f=>FXBY[f.id]=f);
 /* kayıt */
 const SKEY='marketustasi1';
-function newSave(){const S={v:1,money:5000,day:1,time:8*60,xp:0,rep:3,infl:1,fx:{},price:{},orders:[],boxes:[],trend:{},supp:{},stats:{cust:0,sold:0,income:0,expense:0,lost:0,best:0},today:{cust:0,income:0,expense:0,lost:0,sold:0},nextDeliv:0,log:[],upg:{},staff:{},cats:{},quest:{},ach:{},camp:null,ten:{}};
+function newSave(){const S={v:1,money:5000,day:1,time:8*60,xp:0,rep:3,infl:1,fx:{},price:{},orders:[],boxes:[],trend:{},supp:{},stats:{cust:0,sold:0,income:0,expense:0,lost:0,best:0},today:{cust:0,income:0,expense:0,lost:0,sold:0},nextDeliv:0,log:[],upg:{},staff:[],cats:{},quest:{},ach:{},camp:null,ten:{}};
   FXD.forEach(f=>{S.fx[f.id]={own:f.own?1:0,slots:Array.from({length:f.ns},()=>({p:'',n:0,ex:0}))}});return S}
 let SAVE=newSave();
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.v===1){const b=newSave();SAVE=Object.assign(b,s);SAVE.today=Object.assign(b.today,s.today);SAVE.stats=Object.assign(b.stats,s.stats);FXD.forEach(f=>{if(!SAVE.fx[f.id])SAVE.fx[f.id]=b.fx[f.id]});return true}}catch(e){}return false}
@@ -60,7 +60,13 @@ const xpForLevel=l=>(l-1)*(l-1)*40;
 const trendOf=pid=>{const t=SAVE.trend[PBY[pid].bi];return t==null?1:t};
 const suppOf=pid=>{const t=SAVE.supp[PBY[pid].bi];return t==null?1:t};
 const mref=pid=>PBY[pid].price*SAVE.infl*trendOf(pid);                     // piyasa fiyatı
-const buyCost=pid=>Math.round(PBY[pid].cost*SAVE.infl*suppOf(pid)*10)/10; // tedarik maliyeti
+let buyCost=pid=>Math.round(PBY[pid].cost*SAVE.infl*suppOf(pid)*10)/10; // tedarik maliyeti
 const myPrice=pid=>SAVE.price[pid]!=null?SAVE.price[pid]:Math.round(PBY[pid].price*SAVE.infl*10)/10;
-const unlocked=p=>p.lvl<=level();
+const unlocked=p=>p.lvl-(SAVE.cats[p.cat]?2:0)<=level();
 function addMoney(n,kind){SAVE.money+=n;if(n>0){SAVE.today.income+=n;SAVE.stats.income+=n}else{SAVE.today.expense-=n;SAVE.stats.expense-=n}}
+
+/* kampanya, özel günler, araştırma */
+const campPrice=pid=>{const c=SAVE.camp;let p=myPrice(pid);if(c&&c.until>=SAVE.day&&PBY[pid].cat===c.cat)p=Math.round(p*(1-c.pct/100)*10)/10;return p};
+const EVENTS=[{d:5,n:'🎉 Bayram',cats:['Atıştırmalık','Kuru Gıda','Süt & Yumurta'],mul:1.5},{d:12,n:'🎒 Okul Açılışı',cats:['Atıştırmalık','İçecek','Oyuncak'],mul:1.3},{d:20,n:'☀️ Sıcak Hava',cats:['İçecek','Dondurma','Meyve'],mul:1.4},{d:27,n:'🎄 Yılbaşı',cats:['İçecek','Atıştırmalık','Elektronik','Kozmetik'],mul:1.5}];
+const todayEvent=()=>{const d=((SAVE.day-1)%30)+1;return EVENTS.find(e=>d>=e.d&&d<e.d+2)||null};
+const seasonName=()=>['İlkbahar','Yaz','Sonbahar','Kış'][Math.floor((SAVE.day-1)/30)%4];

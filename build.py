@@ -1,4 +1,4 @@
-files=['mu1.js','mu2.js','mu3.js','mu4.js','mu5.js','mu6.js','mu7.js']
+files=['mu1.js','mu2.js','mu3.js','mu4.js','mu5.js','mu6.js','mu8.js','mu7.js']
 t=open('src/template.html').read()
 three=open('three.min.js').read();game=''.join(open('src/'+f).read()+'\n' for f in files)
 for k,v in [('%%THREE%%',three),('%%GAME%%',game)]:
