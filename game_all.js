@@ -801,10 +801,44 @@ function drawUpgradesX(L){
 const rivalIdx=()=>1+.12*Math.sin(SAVE.day*.9)+(SAVE.riv||0);
 const rivalMul=()=>clamp(rivalIdx()/Math.max(.7,avgPriceIdx()),.7,1.25);
 /* kredi */
+const LN=()=>{if(SAVE.loan){(SAVE.loans=SAVE.loans||[]).push({principal:SAVE.loan.left,left:SAVE.loan.left,inst:SAVE.loan.inst,days:SAVE.loan.days,rate:.015});SAVE.loan=null}return SAVE.loans=SAVE.loans||[]};
+const debtTotal=()=>LN().reduce((a,l)=>a+l.left,0);
+const creditLimit=()=>Math.round(((SAVE.rep-1)*5000+level()*800)/100)*100;
+const loanRate=()=>clamp(.021-(SAVE.rep-1)*.003,.009,.021);
+let bankSel={amt:5000,term:10,msg:'',offer:0};
+function bankCheck(amt){ // banka kararı: {ok,max,why}
+  const n=LN().length,debt=debtTotal(),lim=creditLimit(),avail=Math.max(0,lim-debt);
+  if(n>=3)return{ok:false,max:0,why:'En fazla 3 aktif kredi çekebilirsin. Birini kapat.'};
+  if(level()<2)return{ok:false,max:0,why:'Banka için en az Seviye 2 gerekli.'};
+  if(SAVE.rep<1.5)return{ok:false,max:0,why:'Market puanın ('+SAVE.rep.toFixed(1)+'⭐) düşük. Banka en az 1,5⭐ istiyor.'};
+  if(avail<1000)return{ok:false,max:avail,why:'Limitin dolu: borcun '+fmt(debt)+' / limit '+fmt(lim)+'. Puanını yükselt veya borç öde.'};
+  if(amt<=avail)return{ok:true,max:avail,why:''};
+  return{ok:false,max:Math.floor(avail/100)*100,why:'Talebin limiti aşıyor. Banka en fazla '+fmt(Math.floor(avail/100)*100)+' onaylayabilir.'}}
+function takeLoan(amt,term){const r=loanRate(),tot=Math.round(amt*(1+r*term));LN().push({principal:amt,left:tot,inst:Math.ceil(tot/term),days:term,rate:r});addMoney(amt);logEv('🏦 '+fmt(amt)+' kredi alındı ('+term+' gün, toplam '+fmt(tot)+')');toast('🏦 Kredi onaylandı: '+fmt(amt));ctr('loanTaken')}
 function drawBank(L){
-  const ln=SAVE.loan;rowUI(L,'<b>🏦 Banka</b>',ln?'Kalan borç '+fmt(ln.left)+' · günlük taksit '+fmt(ln.inst)+' · '+ln.days+' gün kaldı':'Kredi al: %1,5 günlük faiz, 10 günde ödenir');
-  if(!ln)[5000,15000,40000].forEach(a=>rowUI(L,'Kredi '+fmt(a),'Toplam geri ödeme '+fmt(a*1.15),mkBtn('Al',()=>{addMoney(a);SAVE.loan={left:Math.round(a*1.15),inst:Math.round(a*1.15/10),days:10};logEv('🏦 '+fmt(a)+' kredi alındı');renderTablet()},level()<3,'y')));
-  else rowUI(L,'Erken öde',null,mkBtn(fmt(ln.left),()=>{if(SAVE.money<ln.left)return;addMoney(-ln.left);SAVE.loan=null;ctr('loanPaid');renderTablet()},SAVE.money<ln.left,'g'));
+  const loans=LN(),lim=creditLimit(),debt=debtTotal(),avail=Math.max(0,lim-debt);
+  rowUI(L,'<b>🏦 Banka</b>','Market puanın '+SAVE.rep.toFixed(1)+'⭐ · Seviye '+level()+' · Limit '+fmt(lim)+' · Borç '+fmt(debt)+' · Kullanılabilir '+fmt(avail)+' · Faiz günlük %'+(loanRate()*100).toFixed(1).replace('.',',')+' · Kredi '+loans.length+'/3');
+  loans.forEach((l,i)=>{rowUI(L,'📄 Kredi '+(i+1)+' · çekilen '+fmt(l.principal),'Kalan borç '+fmt(l.left)+' · günlük taksit '+fmt(l.inst)+' · '+l.days+' gün kaldı',mkBtn('Öde '+fmt(l.left),()=>{if(SAVE.money<l.left)return toast('Yetersiz para');addMoney(-l.left);loans.splice(loans.indexOf(l),1);ctr('loanPaid');renderTablet()},SAVE.money<l.left,'g'))});
+  if(loans.length>=3){rowUI(L,'En fazla 3 aktif kredi',null);return}
+  // talep formu
+  const row=document.createElement('div');row.className='row';row.style.cssText='flex-wrap:wrap;gap:8px';
+  const inp=document.createElement('input');inp.type='number';inp.min=1000;inp.step=500;inp.value=bankSel.amt;inp.style.cssText='width:120px;padding:8px;border-radius:8px;border:1px solid #fff4;background:#0d1620;color:#fff;font-size:15px';
+  const sel=document.createElement('select');sel.className='sel2';[7,10,15,20].forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t+' gün';if(t===bankSel.term)o.selected=true;sel.appendChild(o)});
+  const prev=document.createElement('div');prev.style.cssText='width:100%;font-size:13px;color:#cfe3f1';
+  const upd=()=>{const a=Math.max(0,Math.round(+inp.value||0)),t=+sel.value,r=loanRate(),tot=Math.round(a*(1+r*t));bankSel.amt=a;bankSel.term=t;prev.innerHTML='Geri ödeme <b>'+fmt(tot)+'</b> · günlük <b>'+fmt(Math.ceil(tot/t))+'</b> · faiz '+fmt(tot-a)};
+  inp.oninput=upd;sel.onchange=upd;upd();
+  const lab=document.createElement('div');lab.innerHTML='İstediğin tutar';row.appendChild(lab);row.appendChild(inp);row.appendChild(sel);row.appendChild(prev);
+  L.appendChild(row);
+  const q=document.createElement('div');q.className='row';q.style.gap='6px';
+  [[.25,'%25'],[.5,'%50'],[.75,'%75'],[1,'Limit']].forEach(([f,n])=>q.appendChild(mkBtn(n,()=>{inp.value=Math.max(1000,Math.floor(avail*f/100)*100);upd()})));
+  L.appendChild(q);
+  const msg=document.createElement('div');msg.style.cssText='font-size:13px;padding:6px 2px;color:#ffb74d';msg.textContent=bankSel.msg;
+  const go=document.createElement('div');go.className='row';
+  go.appendChild(mkBtn('Kredi iste',()=>{upd();const a=bankSel.amt;if(a<1000){bankSel.msg='En az '+fmt(1000)+' talep edebilirsin.';return renderTablet()}
+    const d=bankCheck(a);if(d.ok){takeLoan(a,bankSel.term);bankSel.msg='✅ Banka onayladı.';return renderTablet()}
+    bankSel.msg='❌ '+d.why;bankSel.offer=d.max>=1000?d.max:0;renderTablet()},false,'y'));
+  L.appendChild(go);L.appendChild(msg);
+  if(bankSel.offer>=1000&&bankSel.offer<=avail){const o=document.createElement('div');o.className='row';o.innerHTML='<div>Banka karşı teklif: <b>'+fmt(bankSel.offer)+'</b></div>';o.appendChild(mkBtn('Kabul et',()=>{const m=bankSel.offer;if(bankCheck(m).ok){takeLoan(m,bankSel.term);bankSel.msg='✅ '+fmt(m)+' onaylandı.';bankSel.offer=0;renderTablet()}},false,'g'));L.appendChild(o)}
 }
 /* personel sekmesi */
 function drawStaff(L){
@@ -875,7 +909,7 @@ function dayStage2(){
   const quit=SAVE.staff.filter(s=>s.sat<15);if(quit.length){SAVE.staff=SAVE.staff.filter(s=>s.sat>=15);quit.forEach(s=>logEv('🚪 '+s.name+' memnuniyetsizlikten ayrıldı'));toast('🚪 Bir çalışan ayrıldı')}
   syncStaff();
   // kredi taksiti
-  if(SAVE.loan){const L=SAVE.loan,p=Math.min(L.inst,L.left);addMoney(-p);L.left-=p;L.days--;logEv('🏦 Kredi taksiti '+fmt(p));if(L.left<=0){SAVE.loan=null;ctr('loanPaid')}}
+  LN().slice().forEach(L=>{const p=Math.min(L.inst,L.left);addMoney(-p);L.left-=p;L.days--;logEv('🏦 Kredi taksiti '+fmt(p));if(L.left<=0){SAVE.loans.splice(SAVE.loans.indexOf(L),1);ctr('loanPaid')}else if(L.days<=0){const extra=Math.round(L.left*.05);L.left+=extra;L.days=3;L.inst=Math.ceil(L.left/3);logEv('⚠️ Vadesi geçen kredi: %5 gecikme faizi')}});
   // rakip dalgalanması
   SAVE.riv=clamp((SAVE.riv||0)+rnd(-.04,.04),-.15,.2);if(Math.random()<.1){SAVE.riv=-.15;logEv('🏪 Rakip market fiyat kırdı!')}
   // fatura / kira
@@ -884,7 +918,7 @@ function dayStage2(){
   const ev=todayEvent();if(ev)logEv(ev.n+' başladı');
   checkProgress();
 }
-function endOfDayX(B){const wages=SAVE.staff.reduce((a,s)=>a+s.wage,0);if(SAVE.loan)rowUI(B,'🏦 Kalan kredi',null,(()=>{const b=document.createElement('b');b.textContent=fmt(SAVE.loan.left);return b})());rowUI(B,'🏪 Rakip fiyat endeksi',null,(()=>{const b=document.createElement('b');b.textContent=rivalIdx().toFixed(2);return b})());const ev=todayEvent();if(ev)rowUI(B,ev.n,null);}
+function endOfDayX(B){const wages=SAVE.staff.reduce((a,s)=>a+s.wage,0);if(debtTotal()>0)rowUI(B,'🏦 Kalan kredi borcu',null,(()=>{const b=document.createElement('b');b.textContent=fmt(debtTotal());return b})());rowUI(B,'🏪 Rakip fiyat endeksi',null,(()=>{const b=document.createElement('b');b.textContent=rivalIdx().toFixed(2);return b})());const ev=todayEvent();if(ev)rowUI(B,ev.n,null);}
 /* saha tick */
 let autoOrdT=0;
 function tick2(dt){
