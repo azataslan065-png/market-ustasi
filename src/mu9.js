@@ -9,15 +9,15 @@ function thiefCheck(c){
 }
 function stealTick(c,dt){
   if(custMove(c,dt)||c.z>=10){
-    if(c.z>=9.2&&Math.random()<(SAVE.upg.alarm?.6:0)&&!c.done){caught(c,'alarm');return}
+    if(c.z>=9.2&&!c.done){caught(c,'alarm');return}
     scene.remove(c.mesh);c.dead=true;const v=c.cart.reduce((a,i)=>a+i.pr*i.q,0);SAVE.today.lost+=1;SAVE.stats.theft=(SAVE.stats.theft||0)+1;addMoney(0);logEv('🕵️ Hırsız '+fmt(v)+' değerinde mal çaldı');toast('🕵️ Hırsız kaçtı! −'+fmt(v)+' mal');SAVE.rep=Math.max(1,SAVE.rep-.05);return}
   c.mesh.userData.bub.visible=!!SAVE.upg.cam;if(SAVE.upg.cam){c.mesh.userData.bub.material=bubbleMat('🕵️');c.bubT=null}
   const g=STAFF.find(o=>o.s.t==='guvenlik');if(g&&Math.hypot(g.x-c.x,g.z-c.z)<7){c.gt=(c.gt||0)+dt*sSpeed(g.s);if(c.gt>2.5)caught(c,'guard')}
   // güvenlik görevlisi hırsıza yürür
   if(g&&!g.path.length&&Math.hypot(g.x-c.x,g.z-c.z)>1.5)g.path=pathTo(g.x,g.z,c.x,c.z);
 }
-function caught(c,by){if(c.done)return;c.done=true;c.cart=[];scene.remove(c.mesh);c.dead=true;SAVE.stats.caught=(SAVE.stats.caught||0)+1;addMoney(80);SAVE.rep=Math.min(5,SAVE.rep+.03);SND.ok();
-  toast('🚓 Hırsız '+(by==='player'?'yakalandı! Polis aldı':by==='guard'?'güvenlikçe yakalandı':'alarma yakalandı')+' · +₺80 ödül');logEv('🚓 Hırsız yakalandı ('+by+')')}
+function caught(c,by){if(c.done)return;c.done=true;const _v=Math.round(c.cart.reduce((a,i)=>a+i.pr*i.q,0)*100)/100;c.cart=[];if(_v>0)addMoney(_v);scene.remove(c.mesh);c.dead=true;SAVE.stats.caught=(SAVE.stats.caught||0)+1;addMoney(80);SAVE.rep=Math.min(5,SAVE.rep+.03);SND.ok();
+  toast('🚓 Hırsız '+(by==='player'?'yakalandı! Polis aldı':by==='guard'?'güvenlikçe yakalandı':'çıkış kapısında yakalandı')+' · mal bedeli tahsil edildi, +₺80 ödül');logEv('🚓 Hırsız yakalandı ('+by+')')}
 /* ===== temizlik ===== */
 function spawnDirt(x,z){if(DIRT.length>=14)return;const k=Math.random()<.5;const m=new THREE.Mesh(new THREE.CircleGeometry(rnd(.35,.6),12),new THREE.MeshStandardMaterial({color:k?0xb08a3a:0x6a5a3a,roughness:.5,transparent:true,opacity:.85}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);scene.add(m);DIRT.push({m,x,z,t:0})}
 function cleanDirt(d){scene.remove(d.m);DIRT.splice(DIRT.indexOf(d),1)}

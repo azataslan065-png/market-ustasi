@@ -114,3 +114,36 @@ function saveNow(force){const t=Date.now();if(!force&&t-_lastSave<1500){if(!_svT
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow(true)});
 document.addEventListener('click',()=>setTimeout(saveNow,60),true);   // sipariş, işe alım, satın alma vb. her dokunuştan sonra
 document.addEventListener('touchend',()=>setTimeout(saveNow,120),true);
+/* ---------- ek kayıt sistemi: dönen yedekler, kod ile taşıma, dosya ---------- */
+const BKEY=SKEY+'_bk';let _lastBk=0;
+function bkList(){try{const l=JSON.parse(localStorage.getItem(BKEY)||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}}
+function bkMake(why,force){
+  try{const L=bkList(),d=JSON.stringify(SAVE);if(!force&&L[0]&&L[0].d===d)return;
+    L.unshift({t:Date.now(),day:SAVE.day,money:Math.round(SAVE.money),lvl:level(),why:why||'oto',d});while(L.length>6)L.pop();
+    try{localStorage.setItem(BKEY,JSON.stringify(L))}catch(e){localStorage.setItem(BKEY,JSON.stringify(L.slice(0,2)))}}catch(e){}}
+function bkLatest(){for(const b of bkList()){try{const s=JSON.parse(b.d);if(s&&s.v===1)return s}catch(e){}}return null}
+function bkApply(str){ // yedeği/kodu uygula (önce şimdikini yedekle) ve yeniden başlat
+  let s;try{s=JSON.parse(str)}catch(e){return false}
+  if(!s||s.v!==1||typeof s.money!=='number'||!s.today)return false;
+  bkMake('geri yüklemeden önce',true);try{localStorage.setItem(SKEY,str)}catch(e){return false}
+  window.__nosave=true;location.reload();return true}
+const saveCode=()=>'MU1:'+btoa(unescape(encodeURIComponent(JSON.stringify(SAVE))));
+function readCode(c){c=(c||'').trim();if(c.indexOf('MU1:')!==0)return null;try{return decodeURIComponent(escape(atob(c.slice(4))))}catch(e){return null}}
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(e){}
+  return Promise.resolve((()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok})())}
+const _ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'az önce':m<60?m+' dk önce':m<1440?Math.round(m/60)+' sa önce':Math.round(m/1440)+' gün önce'};
+function saveUI(B){
+  const row=(l,sub,btns)=>{const d=document.createElement('div');d.className='row';d.innerHTML='<div>'+l+(sub?'<small>'+sub+'</small>':'')+'</div>';(btns||[]).forEach(b=>d.appendChild(b));B.appendChild(d);return d};
+  row('<b>Yedekler</b>','Son 6 yedek burada tutulur: her 3 dakikada, çıkarken ve geri yüklemeden önce otomatik alınır',[mkBtn('Yedek al',()=>{syncBoxSave();save();bkMake('elle',true);toast('Yedek alındı');openPause()})]);
+  const L=bkList();if(!L.length)row('Henüz yedek yok');
+  L.forEach(b=>row('Gün '+b.day+' · '+fmt(b.money)+' · Sv '+b.lvl,_ago(b.t)+' · '+b.why,[mkBtn('Geri yükle',()=>{if(confirm('Bu yedek yüklensin mi? Şimdiki ilerleme de yedeklenir.'))bkApply(b.d)},false,'r')]));
+  const ta=document.createElement('textarea');ta.placeholder='Kayıt kodunu buraya yapıştır (MU1:...)';ta.style.cssText='width:100%;height:56px;background:#0d1620;color:#cfe3f1;border:1px solid #fff3;border-radius:8px;font-size:11px;padding:6px;box-sizing:border-box';
+  row('<b>Kodla taşı</b>','Kaydı kopyala, başka cihazda yapıştırıp yükle',[mkBtn('Kodu kopyala',()=>{syncBoxSave();save();copyText(saveCode()).then(ok=>toast(ok?'Kayıt kodu kopyalandı':'Kopyalanamadı — dosyaya kaydet'))})]);
+  B.appendChild(ta);
+  row('',null,[mkBtn('Koddan yükle',()=>{const s=readCode(ta.value);if(!s||!bkApply(s))toast('Geçersiz kod')},false,'g')]);
+  const fi=document.createElement('input');fi.type='file';fi.accept='.json,.txt';fi.style.display='none';fi.onchange=()=>{const f=fi.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let s=String(r.result||'');if(s.indexOf('MU1:')===0)s=readCode(s)||'';if(!bkApply(s))toast('Dosya geçersiz')};r.readAsText(f)};B.appendChild(fi);
+  row('<b>Dosya</b>','Kaydı telefona indir ya da dosyadan yükle',[mkBtn('İndir',()=>{syncBoxSave();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(SAVE)],{type:'application/json'}));a.download='market-ustasi-kayit.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Kayıt dosyası indirildi')}),mkBtn('Yükle',()=>fi.click())]);
+}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+// yedeği düzenli al (saveNow içinden)
+const _saveNow0=saveNow;saveNow=function(force){_saveNow0(force);const t=Date.now();if(t-_lastBk>(force?60000:180000)){_lastBk=t;bkMake('oto')}};

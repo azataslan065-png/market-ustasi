@@ -163,8 +163,8 @@ let checkT=0;
 function autoOrder(){
   const known=new Set();FXD.forEach(f=>SAVE.fx[f.id].slots.forEach(S=>{if(S.p)known.add(S.p)}));Object.keys(SAVE.price).forEach(k=>known.add(k));
   const at=nextDelivery();let spent=0;known.forEach(pid=>{const p=PBY[pid];if(!unlocked(p))return;let tot=0;FXD.forEach(f=>SAVE.fx[f.id].slots.forEach(S=>{if(S.p===pid)tot+=S.n}));SAVE.boxes.forEach(b=>{if(b.pid===pid)tot+=b.n});SAVE.orders.forEach(o=>{if(o.pid===pid)tot+=o.n});
-    if(tot<=p.cap*.8){const n=p.cap*2,cost=n*buyCost(pid);if(SAVE.money>cost+500){addMoney(-cost);SAVE.orders.push({pid,n,at,cost:buyCost(pid)});ctr('orders');spent+=cost}}});
-  if(spent)logEv('📦 Otomatik sipariş '+fmt(spent));
+    const n=Math.ceil(p.cap*1.5-tot),cost=n*buyCost(pid);if(tot<=p.cap*.5&&n>0&&spent+cost<=SAVE.money*.25&&SAVE.money>cost+800){{addMoney(-cost);SAVE.orders.push({pid,n,at,cost:buyCost(pid)});ctr('orders');spent+=cost}}});
+  if(spent)logEv('📦 Otomatik sipariş '+fmt(spent)+' (kasanın en fazla %25\'i)');
 }
 /* kasada hızlı oto-diz (seçenek) */
 onSale=(tot,sold,c)=>{SAVE.xp+=0;checkProgress()};

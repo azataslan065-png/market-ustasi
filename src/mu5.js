@@ -58,7 +58,8 @@ function custMove(c,dt){
   const s=Math.min(d,sp*dt);c.x+=dx/d*s;c.z+=dz/d*s;const ty=Math.atan2(dx,dz);c.mesh.rotation.y+=wrapA(ty-c.mesh.rotation.y)*Math.min(1,dt*8);
   pMove(c.mesh,c.spd);return false;
 }
-function leave(c,happy){c.st='leave';c.happy=happy;setPath(c,-6,14.5)}
+function autoPay(c){if(!c.cart||!c.cart.length||c.thief)return 0;let tot=0,cnt=0;c.cart.forEach(i=>{tot+=i.pr*i.q;cnt+=i.q});tot=Math.round(tot*100)/100;addMoney(tot);SAVE.stats.sold+=cnt;SAVE.today.sold+=cnt;c.cart=[];c.paid=true;return tot}
+function leave(c,happy){if(c.cart&&c.cart.length&&!c.thief)autoPay(c);c.st='leave';c.happy=happy;setPath(c,-6,14.5)}
 function updCustomer(c,dt){
   c.tm+=dt;if(c.bubT!=null){c.bubT-=dt;if(c.bubT<=0){c.bubT=null;c.mesh.userData.bub.visible=false}}
   switch(c.st){
@@ -83,7 +84,7 @@ function updCustomer(c,dt){
       const q=qPos(c.qi);const d=Math.hypot(q.x-c.x,q.z-c.z);if(d>.15&&!c.path.length)c.path=pathTo(c.x,c.z,q.x,q.z);if(c.path.length)custMove(c,dt);else{c.mesh.rotation.y+=wrapA(0-c.mesh.rotation.y)*Math.min(1,dt*6)}}
     const front=CUS.filter(o=>o.st==='toq').sort((a,b)=>a.qi-b.qi);if(c.qi>0&&front.indexOf(c)<c.qi){c.qi=front.indexOf(c);c.path=[]}
     if(c.pat<c.pat0*.35&&!c.warned){c.warned=1;say(c,'😠',3)}
-    if(c.pat<=0){say(c,'🤬');c.sat=0;SAVE.today.lost+=c.cart.length;SAVE.stats.lost+=1;logEv('😠 '+c.t.n+' sıradan sıkılıp gitti');c.cart=[];leave(c,false)}
+    if(c.pat<=0){say(c,'🤬');c.sat=0;SAVE.stats.lost+=1;logEv('😠 '+c.t.n+' sıradan sıkıldı, ödeyip gitti');autoPay(c);leave(c,false)}
     break}
   case 'steal':stealTick(c,dt);break;
   case 'leave':if(custMove(c,dt)){scene.remove(c.mesh);c.dead=true;rateDone(c)}break;

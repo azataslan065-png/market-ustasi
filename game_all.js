@@ -245,8 +245,8 @@ const SKEY='marketustasi1';
 function newSave(){const S={v:1,money:5000,day:1,time:8*60,xp:0,rep:3,infl:1,fx:{},price:{},orders:[],boxes:[],trend:{},supp:{},stats:{cust:0,sold:0,income:0,expense:0,lost:0,best:0},today:{cust:0,income:0,expense:0,lost:0,sold:0},nextDeliv:0,log:[],upg:{},staff:[],cats:{},quest:{},ach:{},camp:null,ten:{}};
   FXD.forEach(f=>{S.fx[f.id]={own:f.own?1:0,slots:Array.from({length:f.ns},()=>({p:'',n:0,ex:0}))}});return S}
 let SAVE=newSave();
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.v===1){const b=newSave();SAVE=Object.assign(b,s);SAVE.today=Object.assign(b.today,s.today);SAVE.stats=Object.assign(b.stats,s.stats);FXD.forEach(f=>{if(!SAVE.fx[f.id])SAVE.fx[f.id]=b.fx[f.id]});return true}}catch(e){}return false}
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
+function loadSave(){let s=null;try{s=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){if(typeof bkLatest==='function')s=bkLatest()}try{if(s&&s.v===1){const b=newSave();SAVE=Object.assign(b,s);SAVE.today=Object.assign(b.today,s.today);SAVE.stats=Object.assign(b.stats,s.stats);FXD.forEach(f=>{if(!SAVE.fx[f.id])SAVE.fx[f.id]=b.fx[f.id]});return true}}catch(e){}return false}
+const save=()=>{if(window.__nosave)return;try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
 /* ekonomi */
 const level=()=>Math.min(30,1+Math.floor(Math.sqrt(SAVE.xp/40)));
 const xpForLevel=l=>(l-1)*(l-1)*40;
@@ -531,7 +531,8 @@ function custMove(c,dt){
   const s=Math.min(d,sp*dt);c.x+=dx/d*s;c.z+=dz/d*s;const ty=Math.atan2(dx,dz);c.mesh.rotation.y+=wrapA(ty-c.mesh.rotation.y)*Math.min(1,dt*8);
   pMove(c.mesh,c.spd);return false;
 }
-function leave(c,happy){c.st='leave';c.happy=happy;setPath(c,-6,14.5)}
+function autoPay(c){if(!c.cart||!c.cart.length||c.thief)return 0;let tot=0,cnt=0;c.cart.forEach(i=>{tot+=i.pr*i.q;cnt+=i.q});tot=Math.round(tot*100)/100;addMoney(tot);SAVE.stats.sold+=cnt;SAVE.today.sold+=cnt;c.cart=[];c.paid=true;return tot}
+function leave(c,happy){if(c.cart&&c.cart.length&&!c.thief)autoPay(c);c.st='leave';c.happy=happy;setPath(c,-6,14.5)}
 function updCustomer(c,dt){
   c.tm+=dt;if(c.bubT!=null){c.bubT-=dt;if(c.bubT<=0){c.bubT=null;c.mesh.userData.bub.visible=false}}
   switch(c.st){
@@ -556,7 +557,7 @@ function updCustomer(c,dt){
       const q=qPos(c.qi);const d=Math.hypot(q.x-c.x,q.z-c.z);if(d>.15&&!c.path.length)c.path=pathTo(c.x,c.z,q.x,q.z);if(c.path.length)custMove(c,dt);else{c.mesh.rotation.y+=wrapA(0-c.mesh.rotation.y)*Math.min(1,dt*6)}}
     const front=CUS.filter(o=>o.st==='toq').sort((a,b)=>a.qi-b.qi);if(c.qi>0&&front.indexOf(c)<c.qi){c.qi=front.indexOf(c);c.path=[]}
     if(c.pat<c.pat0*.35&&!c.warned){c.warned=1;say(c,'😠',3)}
-    if(c.pat<=0){say(c,'🤬');c.sat=0;SAVE.today.lost+=c.cart.length;SAVE.stats.lost+=1;logEv('😠 '+c.t.n+' sıradan sıkılıp gitti');c.cart=[];leave(c,false)}
+    if(c.pat<=0){say(c,'🤬');c.sat=0;SAVE.stats.lost+=1;logEv('😠 '+c.t.n+' sıradan sıkıldı, ödeyip gitti');autoPay(c);leave(c,false)}
     break}
   case 'steal':stealTick(c,dt);break;
   case 'leave':if(custMove(c,dt)){scene.remove(c.mesh);c.dead=true;rateDone(c)}break;
@@ -901,8 +902,8 @@ let checkT=0;
 function autoOrder(){
   const known=new Set();FXD.forEach(f=>SAVE.fx[f.id].slots.forEach(S=>{if(S.p)known.add(S.p)}));Object.keys(SAVE.price).forEach(k=>known.add(k));
   const at=nextDelivery();let spent=0;known.forEach(pid=>{const p=PBY[pid];if(!unlocked(p))return;let tot=0;FXD.forEach(f=>SAVE.fx[f.id].slots.forEach(S=>{if(S.p===pid)tot+=S.n}));SAVE.boxes.forEach(b=>{if(b.pid===pid)tot+=b.n});SAVE.orders.forEach(o=>{if(o.pid===pid)tot+=o.n});
-    if(tot<=p.cap*.8){const n=p.cap*2,cost=n*buyCost(pid);if(SAVE.money>cost+500){addMoney(-cost);SAVE.orders.push({pid,n,at,cost:buyCost(pid)});ctr('orders');spent+=cost}}});
-  if(spent)logEv('📦 Otomatik sipariş '+fmt(spent));
+    const n=Math.ceil(p.cap*1.5-tot),cost=n*buyCost(pid);if(tot<=p.cap*.5&&n>0&&spent+cost<=SAVE.money*.25&&SAVE.money>cost+800){{addMoney(-cost);SAVE.orders.push({pid,n,at,cost:buyCost(pid)});ctr('orders');spent+=cost}}});
+  if(spent)logEv('📦 Otomatik sipariş '+fmt(spent)+' (kasanın en fazla %25\'i)');
 }
 /* kasada hızlı oto-diz (seçenek) */
 onSale=(tot,sold,c)=>{SAVE.xp+=0;checkProgress()};
@@ -918,15 +919,15 @@ function thiefCheck(c){
 }
 function stealTick(c,dt){
   if(custMove(c,dt)||c.z>=10){
-    if(c.z>=9.2&&Math.random()<(SAVE.upg.alarm?.6:0)&&!c.done){caught(c,'alarm');return}
+    if(c.z>=9.2&&!c.done){caught(c,'alarm');return}
     scene.remove(c.mesh);c.dead=true;const v=c.cart.reduce((a,i)=>a+i.pr*i.q,0);SAVE.today.lost+=1;SAVE.stats.theft=(SAVE.stats.theft||0)+1;addMoney(0);logEv('🕵️ Hırsız '+fmt(v)+' değerinde mal çaldı');toast('🕵️ Hırsız kaçtı! −'+fmt(v)+' mal');SAVE.rep=Math.max(1,SAVE.rep-.05);return}
   c.mesh.userData.bub.visible=!!SAVE.upg.cam;if(SAVE.upg.cam){c.mesh.userData.bub.material=bubbleMat('🕵️');c.bubT=null}
   const g=STAFF.find(o=>o.s.t==='guvenlik');if(g&&Math.hypot(g.x-c.x,g.z-c.z)<7){c.gt=(c.gt||0)+dt*sSpeed(g.s);if(c.gt>2.5)caught(c,'guard')}
   // güvenlik görevlisi hırsıza yürür
   if(g&&!g.path.length&&Math.hypot(g.x-c.x,g.z-c.z)>1.5)g.path=pathTo(g.x,g.z,c.x,c.z);
 }
-function caught(c,by){if(c.done)return;c.done=true;c.cart=[];scene.remove(c.mesh);c.dead=true;SAVE.stats.caught=(SAVE.stats.caught||0)+1;addMoney(80);SAVE.rep=Math.min(5,SAVE.rep+.03);SND.ok();
-  toast('🚓 Hırsız '+(by==='player'?'yakalandı! Polis aldı':by==='guard'?'güvenlikçe yakalandı':'alarma yakalandı')+' · +₺80 ödül');logEv('🚓 Hırsız yakalandı ('+by+')')}
+function caught(c,by){if(c.done)return;c.done=true;const _v=Math.round(c.cart.reduce((a,i)=>a+i.pr*i.q,0)*100)/100;c.cart=[];if(_v>0)addMoney(_v);scene.remove(c.mesh);c.dead=true;SAVE.stats.caught=(SAVE.stats.caught||0)+1;addMoney(80);SAVE.rep=Math.min(5,SAVE.rep+.03);SND.ok();
+  toast('🚓 Hırsız '+(by==='player'?'yakalandı! Polis aldı':by==='guard'?'güvenlikçe yakalandı':'çıkış kapısında yakalandı')+' · mal bedeli tahsil edildi, +₺80 ödül');logEv('🚓 Hırsız yakalandı ('+by+')')}
 /* ===== temizlik ===== */
 function spawnDirt(x,z){if(DIRT.length>=14)return;const k=Math.random()<.5;const m=new THREE.Mesh(new THREE.CircleGeometry(rnd(.35,.6),12),new THREE.MeshStandardMaterial({color:k?0xb08a3a:0x6a5a3a,roughness:.5,transparent:true,opacity:.85}));m.rotation.x=-Math.PI/2;m.position.set(x,.03,z);scene.add(m);DIRT.push({m,x,z,t:0})}
 function cleanDirt(d){scene.remove(d.m);DIRT.splice(DIRT.indexOf(d),1)}
@@ -1225,6 +1226,39 @@ function saveNow(force){const t=Date.now();if(!force&&t-_lastSave<1500){if(!_svT
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow(true)});
 document.addEventListener('click',()=>setTimeout(saveNow,60),true);   // sipariş, işe alım, satın alma vb. her dokunuştan sonra
 document.addEventListener('touchend',()=>setTimeout(saveNow,120),true);
+/* ---------- ek kayıt sistemi: dönen yedekler, kod ile taşıma, dosya ---------- */
+const BKEY=SKEY+'_bk';let _lastBk=0;
+function bkList(){try{const l=JSON.parse(localStorage.getItem(BKEY)||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}}
+function bkMake(why,force){
+  try{const L=bkList(),d=JSON.stringify(SAVE);if(!force&&L[0]&&L[0].d===d)return;
+    L.unshift({t:Date.now(),day:SAVE.day,money:Math.round(SAVE.money),lvl:level(),why:why||'oto',d});while(L.length>6)L.pop();
+    try{localStorage.setItem(BKEY,JSON.stringify(L))}catch(e){localStorage.setItem(BKEY,JSON.stringify(L.slice(0,2)))}}catch(e){}}
+function bkLatest(){for(const b of bkList()){try{const s=JSON.parse(b.d);if(s&&s.v===1)return s}catch(e){}}return null}
+function bkApply(str){ // yedeği/kodu uygula (önce şimdikini yedekle) ve yeniden başlat
+  let s;try{s=JSON.parse(str)}catch(e){return false}
+  if(!s||s.v!==1||typeof s.money!=='number'||!s.today)return false;
+  bkMake('geri yüklemeden önce',true);try{localStorage.setItem(SKEY,str)}catch(e){return false}
+  window.__nosave=true;location.reload();return true}
+const saveCode=()=>'MU1:'+btoa(unescape(encodeURIComponent(JSON.stringify(SAVE))));
+function readCode(c){c=(c||'').trim();if(c.indexOf('MU1:')!==0)return null;try{return decodeURIComponent(escape(atob(c.slice(4))))}catch(e){return null}}
+function copyText(t){try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(e){}
+  return Promise.resolve((()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok})())}
+const _ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'az önce':m<60?m+' dk önce':m<1440?Math.round(m/60)+' sa önce':Math.round(m/1440)+' gün önce'};
+function saveUI(B){
+  const row=(l,sub,btns)=>{const d=document.createElement('div');d.className='row';d.innerHTML='<div>'+l+(sub?'<small>'+sub+'</small>':'')+'</div>';(btns||[]).forEach(b=>d.appendChild(b));B.appendChild(d);return d};
+  row('<b>Yedekler</b>','Son 6 yedek burada tutulur: her 3 dakikada, çıkarken ve geri yüklemeden önce otomatik alınır',[mkBtn('Yedek al',()=>{syncBoxSave();save();bkMake('elle',true);toast('Yedek alındı');openPause()})]);
+  const L=bkList();if(!L.length)row('Henüz yedek yok');
+  L.forEach(b=>row('Gün '+b.day+' · '+fmt(b.money)+' · Sv '+b.lvl,_ago(b.t)+' · '+b.why,[mkBtn('Geri yükle',()=>{if(confirm('Bu yedek yüklensin mi? Şimdiki ilerleme de yedeklenir.'))bkApply(b.d)},false,'r')]));
+  const ta=document.createElement('textarea');ta.placeholder='Kayıt kodunu buraya yapıştır (MU1:...)';ta.style.cssText='width:100%;height:56px;background:#0d1620;color:#cfe3f1;border:1px solid #fff3;border-radius:8px;font-size:11px;padding:6px;box-sizing:border-box';
+  row('<b>Kodla taşı</b>','Kaydı kopyala, başka cihazda yapıştırıp yükle',[mkBtn('Kodu kopyala',()=>{syncBoxSave();save();copyText(saveCode()).then(ok=>toast(ok?'Kayıt kodu kopyalandı':'Kopyalanamadı — dosyaya kaydet'))})]);
+  B.appendChild(ta);
+  row('',null,[mkBtn('Koddan yükle',()=>{const s=readCode(ta.value);if(!s||!bkApply(s))toast('Geçersiz kod')},false,'g')]);
+  const fi=document.createElement('input');fi.type='file';fi.accept='.json,.txt';fi.style.display='none';fi.onchange=()=>{const f=fi.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let s=String(r.result||'');if(s.indexOf('MU1:')===0)s=readCode(s)||'';if(!bkApply(s))toast('Dosya geçersiz')};r.readAsText(f)};B.appendChild(fi);
+  row('<b>Dosya</b>','Kaydı telefona indir ya da dosyadan yükle',[mkBtn('İndir',()=>{syncBoxSave();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(SAVE)],{type:'application/json'}));a.download='market-ustasi-kayit.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Kayıt dosyası indirildi')}),mkBtn('Yükle',()=>fi.click())]);
+}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+// yedeği düzenli al (saveNow içinden)
+const _saveNow0=saveNow;saveNow=function(force){_saveNow0(force);const t=Date.now();if(t-_lastBk>(force?60000:180000)){_lastBk=t;bkMake('oto')}};
 
 /* ---------- ana döngü, gün döngüsü, kayıt, başlangıç ---------- */
 const TIMESCALE=2.4;                 // gerçek saniye başına oyun dakikası
@@ -1290,11 +1324,11 @@ function openPause(){const B=$('pausebody');B.innerHTML='';
   const g=document.createElement('div');g.className='row';g.innerHTML='<div>Grafik</div>';const gs=document.createElement('select');gs.className='sel2';['Düşük','Orta','Yüksek'].forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;if(i===SET.gfx)o.selected=true;gs.appendChild(o)});gs.onchange=()=>{SET.gfx=+gs.value;saveSet();applyGfx()};g.appendChild(gs);B.appendChild(g);
   const f=document.createElement('div');f.className='row';f.innerHTML='<div>FPS sınırı</div>';const fs=document.createElement('select');fs.className='sel2';[30,60,90,120].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;if(n===SET.fps)o.selected=true;fs.appendChild(o)});fs.onchange=()=>{SET.fps=+fs.value;saveSet()};f.appendChild(fs);B.appendChild(f);
   const lg=document.createElement('div');lg.className='row';lg.innerHTML='<div>Dil</div><b>Türkçe</b>';B.appendChild(lg);
-  const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 8 sn, her dokunuşta, uygulamadan çıkarken ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);
+  const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 8 sn, her dokunuşta, uygulamadan çıkarken ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);if(typeof saveUI==='function')saveUI(B);
   const cr=document.createElement('div');cr.style.cssText='font-size:11px;opacity:.65;padding:8px 4px;line-height:1.4';cr.innerHTML='İnsan modeli: "man sitting" — Ace-of_spades (Sketchfab), CC-BY-4.0';B.appendChild(cr);
   openOv('pause')}
 $('bpause').onclick=openPause;$('presume').onclick=()=>closeOv('pause');$('btab').onclick=()=>{if(gameOn)openTablet()};$('tclose').onclick=()=>closeOv('tablet');
-$('preset').onclick=()=>{if(confirm('Tüm ilerleme silinsin mi?')){localStorage.removeItem(SKEY);location.reload()}};
+$('preset').onclick=()=>{if(confirm('Tüm ilerleme silinsin mi?')){window.__nosave=true;localStorage.removeItem(SKEY);localStorage.removeItem(SKEY+'_bk');location.reload()}};
 window.marketGeri=()=>{if(_uiopen()&&$('start').style.display!=='flex'){['tablet','co','sum','pause'].forEach(i=>$(i).style.display==='flex'&&closeOv(i));return true}return false};
 /* başlat */
 function init(){

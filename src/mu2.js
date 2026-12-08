@@ -52,8 +52,8 @@ const SKEY='marketustasi1';
 function newSave(){const S={v:1,money:5000,day:1,time:8*60,xp:0,rep:3,infl:1,fx:{},price:{},orders:[],boxes:[],trend:{},supp:{},stats:{cust:0,sold:0,income:0,expense:0,lost:0,best:0},today:{cust:0,income:0,expense:0,lost:0,sold:0},nextDeliv:0,log:[],upg:{},staff:[],cats:{},quest:{},ach:{},camp:null,ten:{}};
   FXD.forEach(f=>{S.fx[f.id]={own:f.own?1:0,slots:Array.from({length:f.ns},()=>({p:'',n:0,ex:0}))}});return S}
 let SAVE=newSave();
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.v===1){const b=newSave();SAVE=Object.assign(b,s);SAVE.today=Object.assign(b.today,s.today);SAVE.stats=Object.assign(b.stats,s.stats);FXD.forEach(f=>{if(!SAVE.fx[f.id])SAVE.fx[f.id]=b.fx[f.id]});return true}}catch(e){}return false}
-const save=()=>{try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
+function loadSave(){let s=null;try{s=JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){if(typeof bkLatest==='function')s=bkLatest()}try{if(s&&s.v===1){const b=newSave();SAVE=Object.assign(b,s);SAVE.today=Object.assign(b.today,s.today);SAVE.stats=Object.assign(b.stats,s.stats);FXD.forEach(f=>{if(!SAVE.fx[f.id])SAVE.fx[f.id]=b.fx[f.id]});return true}}catch(e){}return false}
+const save=()=>{if(window.__nosave)return;try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}};
 /* ekonomi */
 const level=()=>Math.min(30,1+Math.floor(Math.sqrt(SAVE.xp/40)));
 const xpForLevel=l=>(l-1)*(l-1)*40;
