@@ -330,7 +330,7 @@ const suppOf=pid=>{const t=SAVE.supp[PBY[pid].bi];return t==null?1:t};
 const mref=pid=>PBY[pid].price*SAVE.infl*trendOf(pid);                     // piyasa fiyatı
 let buyCost=pid=>Math.round(PBY[pid].cost*SAVE.infl*suppOf(pid)*10)/10; // tedarik maliyeti
 const myPrice=pid=>SAVE.price[pid]!=null?SAVE.price[pid]:Math.round(PBY[pid].price*SAVE.infl*10)/10;
-const unlocked=p=>p.lvl-(SAVE.cats[p.cat]?2:0)<=level();
+const unlocked=p=>true; // seviye kilidi yok
 function addMoney(n,kind){SAVE.money+=n;if(n>0){SAVE.today.income+=n;SAVE.stats.income+=n}else{SAVE.today.expense-=n;SAVE.stats.expense-=n}}
 
 /* kampanya, özel günler, araştırma */
@@ -774,8 +774,8 @@ function renderTablet(){
    r.style.cssText='position:sticky;top:-1px;z-index:5;background:#16212c;box-shadow:0 4px 8px #0008'}
   if(tab==='ord')drawOrder(L);else if(tab==='prc')drawPrices(L);else if(tab==='up')drawUpgrades(L);else if(tab==='st')drawStatus(L);else if(typeof TAB_FN!=='undefined'&&TAB_FN[tab])TAB_FN[tab](L);
 }
-function nextDelivery(){const now=SAVE.day*1440+SAVE.time;const slots=[9*60,15*60];for(const d of [SAVE.day,SAVE.day+1])for(const s of slots){const t=d*1440+s;if(t>now+20)return t}return now+600}
-function delivTxt(t){const d=Math.floor(t/1440),m=t%1440;return (d>SAVE.day?'yarın ':'bugün ')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function nextDelivery(){return SAVE.day*1440+SAVE.time;const now=SAVE.day*1440+SAVE.time;const slots=[9*60,15*60];for(const d of [SAVE.day,SAVE.day+1])for(const s of slots){const t=d*1440+s;if(t>now+20)return t}return now+600}
+function delivTxt(t){if(t<=SAVE.day*1440+SAVE.time+1)return '5 saniye içinde';const d=Math.floor(t/1440),m=t%1440;return (d>SAVE.day?'yarın ':'bugün ')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function drawOrder(L){
   const cats=['Hepsi','🔥 Talep görenler'].concat(CATS);const sel=document.createElement('select');sel.className='sel2';cats.forEach(c=>{const o=document.createElement('option');o.textContent=c;if(c===selCat)o.selected=true;sel.appendChild(o)});sel.onchange=()=>{selCat=sel.value;renderTablet()};
   rowUI(L,'Kategori',null,sel);
@@ -801,7 +801,7 @@ function drawPrices(L){
 const hasAnyStock=pid=>FXD.some(f=>SAVE.fx[f.id].own&&SAVE.fx[f.id].slots.some(S=>S.p===pid&&S.n>0));
 function drawUpgrades(L){
   rowUI(L,'<b>Raflar ve dolaplar</b>','Yeni ünite alınca ürün kapasitesi artar');
-  FXD.filter(f=>!SAVE.fx[f.id].own).forEach(f=>{const lock=f.lvl>level();rowUI(L,(f.type==='gond'?'🗄️ Raf ünitesi':f.type==='fridge'?'❄️ Buzdolabı':'🧊 Dondurucu')+' <small style="display:inline">('+f.id+')</small>',lock?'Seviye '+f.lvl+' gerekli':'12 / 8 / 6 ürün yeri',mkBtn(fmt(f.cost),()=>{if(SAVE.money<f.cost||lock)return;addMoney(-f.cost);SAVE.fx[f.id].own=1;refreshFixture(W.fx[f.id]);rebuildCols();toast('Satın alındı');renderTablet()},lock||SAVE.money<f.cost,'g'))});
+  FXD.filter(f=>!SAVE.fx[f.id].own).forEach(f=>{const lock=false;rowUI(L,(f.type==='gond'?'🗄️ Raf ünitesi':f.type==='fridge'?'❄️ Buzdolabı':'🧊 Dondurucu')+' <small style="display:inline">('+f.id+')</small>',lock?'Seviye '+f.lvl+' gerekli':'12 / 8 / 6 ürün yeri',mkBtn(fmt(f.cost),()=>{if(SAVE.money<f.cost||lock)return;addMoney(-f.cost);SAVE.fx[f.id].own=1;refreshFixture(W.fx[f.id]);rebuildCols();toast('Satın alındı');renderTablet()},lock||SAVE.money<f.cost,'g'))});
   if(typeof drawUpgradesX==='function')drawUpgradesX(L);
 }
 function drawStatus(L){
@@ -815,14 +815,14 @@ function drawStatus(L){
 /* ---------- aşama 2: personel, kampanya, görev/başarım, kredi, rakip, araştırma, kendi marka ---------- */
 const STYPES={kasiyer:{n:'Kasiyer',ic:'🧑‍💼',wage:120,col:0x2a6ab0},raf:{n:'Raf Görevlisi',ic:'📦',wage:105,col:0x3a9a5a},depo:{n:'Depocu',ic:'🏗️',wage:115,col:0x8a6a3a},temizlik:{n:'Temizlik Görevlisi',ic:'🧹',wage:90,col:0x3ab0b0},guvenlik:{n:'Güvenlik',ic:'🛡️',wage:130,col:0x333a4a},mudur:{n:'Müdür Yardımcısı',ic:'🎩',wage:210,col:0x7a3a8a}};
 const SNAMES=['Ahmet','Mehmet','Ali','Mustafa','Hasan','Hüseyin','İbrahim','Murat','Emre','Burak','Can','Kerem','Oğuz','Tolga','Serkan','Volkan','Yusuf','Barış','Cem','Onur'];
-let STAFF=[];const maxStaff=()=>12;
+let STAFF=[];const maxStaff=()=>999;
 const mgrMul=()=>SAVE.staff.some(s=>s.t==='mudur')?1.15:1;
 const sSpeed=s=>(.6+.4*s.sk/100)*(.7+.3*s.sat/100)*mgrMul();
 function staffMesh(s){const t=STYPES[s.t];const g=makeCustomerMesh({id:'staff',col:t.col,ic:t.ic});g.userData.bub.visible=false;
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex(s.name+' · '+t.n,320,64,'#fff','rgba(20,60,120,.8)','bold 26px system-ui'),transparent:true,depthTest:false}));tag.scale.set(1.3,.26,1);tag.position.y=2.1;tag.renderOrder=9;g.add(tag);return g}
 const HOME={kasiyer:{x:10.2,z:5.4},raf:{x:6,z:6.5},depo:{x:-8,z:7.2},temizlik:{x:-10,z:3},guvenlik:{x:-4.5,z:7.5},mudur:{x:5,z:7.5}};
-function syncStaff(){STAFF.forEach(o=>o.mesh&&scene.remove(o.mesh));STAFF=SAVE.staff.map(s=>{const m=staffMesh(s);const h=HOME[s.t];m.position.set(h.x,0,h.z);scene.add(m);return {s,mesh:m,x:h.x,z:h.z,path:[],st:'idle',tm:0,carry:null,w:0}})}
-function hire(t){const T=STYPES[t];const cost=T.wage*3;if(SAVE.money<cost)return toast('Yetersiz para');if(SAVE.staff.length>=maxStaff())return toast('Personel sınırı doldu (12)');
+function syncStaff(){STAFF.forEach(o=>{if(o.carry&&o.carry.n>0){try{dropBack(o)}catch(e){}}});BOXES.forEach(b=>b.taken=null);STAFF.forEach(o=>o.mesh&&scene.remove(o.mesh));STAFF=SAVE.staff.map(s=>{const m=staffMesh(s);const h=HOME[s.t];m.position.set(h.x,0,h.z);scene.add(m);return {s,mesh:m,x:h.x,z:h.z,path:[],st:'idle',tm:0,carry:null,w:0}})}
+function hire(t){const T=STYPES[t];const cost=T.wage*3;if(SAVE.money<cost)return toast('Yetersiz para');if(SAVE.staff.length>=maxStaff())return toast('Personel sınırı');
   addMoney(-cost);SAVE.staff.push({id:Date.now()%1e7+Math.floor(Math.random()*999),t,name:pick(SNAMES),sk:ri(25,45),sat:75,wage:Math.round(T.wage*rnd(.9,1.1)),days:0});syncStaff();toast('✅ '+T.n+' işe alındı');ctr('hired')}
 function ctr(k,n){SAVE.ctr=SAVE.ctr||{};SAVE.ctr[k]=(SAVE.ctr[k]||0)+(n||1)}
 function staffAI(o,dt){
@@ -839,7 +839,8 @@ function staffAI(o,dt){
       else{o.path=[];o.mesh.rotation.y+=wrapA(Math.atan2(d.x-o.x,d.z-o.z)-o.mesh.rotation.y)*Math.min(1,dt*8);o.cl=(o.cl||0)+dt*sp;if(o.cl>2.2){cleanDirt(d);o.dirt=null;o.cl=0;s.sk=Math.min(100,s.sk+.3);ctr('cleaned')}}
     }else{if(o.path.length)walk();else{const h=HOME.temizlik;if(Math.hypot(o.x-h.x,o.z-h.z)>.5)o.path=pathTo(o.x,o.z,h.x,h.z)}}
   }else if(s.t==='raf'||s.t==='depo'){
-    if(o.st==='idle'){o.w-=dt;if(o.w>0){walk();}else{o.w=1.2;const b=BOXES.find(b=>!b.taken&&FXD.some(f=>SAVE.fx[f.id].own&&fxAccepts(f.id,b.pid)&&hasRoom(f.id,b.pid)));if(b){b.taken=o;o.box=b;o.path=pathTo(o.x,o.z,b.x,b.z+.6);o.st='tobox'}else{const h=HOME[s.t];if(Math.hypot(o.x-h.x,o.z-h.z)>.6&&!o.path.length)o.path=pathTo(o.x,o.z,h.x,h.z)}}}
+    o.stuck=(o.st==='idle')?0:(o.stuck||0)+dt;if(o.stuck>40){if(o.box)o.box.taken=null;o.box=null;if(o.carry&&o.carry.n>0){try{dropBack(o)}catch(e){o.carry=null}}o.st='idle';o.path=[];o.stuck=0;o.w=0}
+    if(o.st==='idle'){o.w-=dt;if(o.w>0){walk();}else{o.w=1.2;const b=BOXES.find(b=>(!b.taken||!STAFF.some(q=>q.box===b))&&FXD.some(f=>SAVE.fx[f.id].own&&fxAccepts(f.id,b.pid)&&hasRoom(f.id,b.pid)));if(b){b.taken=o;o.box=b;o.path=pathTo(o.x,o.z,b.x,b.z+.6);o.st='tobox'}else{const h=HOME[s.t];if(Math.hypot(o.x-h.x,o.z-h.z)>.6&&!o.path.length)o.path=pathTo(o.x,o.z,h.x,h.z)}}}
     else if(o.st==='tobox'){if(!BOXES.includes(o.box)){o.st='idle';o.box=null;return}if(walk()){o.carry={pid:o.box.pid,n:o.box.n,ex:o.box.ex};scene.remove(o.box.mesh);BOXES.splice(BOXES.indexOf(o.box),1);syncBoxSave();o.box=null;
         const f=FXD.find(f=>SAVE.fx[f.id].own&&fxAccepts(f.id,o.carry.pid)&&hasRoom(f.id,o.carry.pid));if(!f){dropBack(o);return}o.fx=f.id;const a=W.fx[f.id].acc[0];o.path=pathTo(o.x,o.z,a.x,a.z);o.st='tofx'}}
     else if(o.st==='tofx'){if(walk()){o.st='stock';o.w=.3}}
@@ -865,11 +866,11 @@ const UPGS=[
  {id:'ord',n:'Otomatik sipariş (depocu ile)',d:'Depocu, azalan ürünleri kendisi sipariş eder',cost:3500,lvl:5}
 ];
 function drawUpgradesX(L){
-  rowUI(L,'<b>Yükseltmeler</b>',null);UPGS.forEach(u=>{const has=SAVE.upg[u.id],lock=u.lvl>level();rowUI(L,'⚙️ <b>'+u.n+'</b>',u.d+(lock?' · Seviye '+u.lvl:''),mkBtn(has?'✓':fmt(u.cost),()=>{if(SAVE.money<u.cost||has||lock)return;addMoney(-u.cost);SAVE.upg[u.id]=1;ctr('upg');toast('Satın alındı: '+u.n);renderTablet()},has||lock||SAVE.money<u.cost,'g'))});
+  rowUI(L,'<b>Yükseltmeler</b>',null);UPGS.forEach(u=>{const has=SAVE.upg[u.id],lock=false;rowUI(L,'⚙️ <b>'+u.n+'</b>',u.d+(lock?' · Seviye '+u.lvl:''),mkBtn(has?'✓':fmt(u.cost),()=>{if(SAVE.money<u.cost||has||lock)return;addMoney(-u.cost);SAVE.upg[u.id]=1;ctr('upg');toast('Satın alındı: '+u.n);renderTablet()},has||lock||SAVE.money<u.cost,'g'))});
   rowUI(L,'<b>Kategori araştırması</b>','Kategorinin ürünlerine 2 seviye erken erişim');
   CATS.forEach(c=>{const has=SAVE.cats[c];const cost=800;rowUI(L,'🔬 '+c,null,mkBtn(has?'✓':fmt(cost),()=>{if(SAVE.money<cost||has)return;addMoney(-cost);SAVE.cats[c]=1;ctr('research');toast('Araştırma tamam: '+c);renderTablet()},has||SAVE.money<cost))});
   rowUI(L,'<b>Kendi markan</b>','Seviye 6+: kategori seç → o kategoride alış maliyeti −%30');
-  CATS.forEach(c=>{const has=SAVE.own&&SAVE.own[c];const cost=3000,lock=level()<6;rowUI(L,'🏷️ Ustası '+c,lock?'Seviye 6 gerekli':null,mkBtn(has?'✓':fmt(cost),()=>{if(SAVE.money<cost||has||lock)return;addMoney(-cost);SAVE.own=SAVE.own||{};SAVE.own[c]=1;ctr('brand');toast('Kendi markan: '+c);renderTablet()},has||lock||SAVE.money<cost))});
+  CATS.forEach(c=>{const has=SAVE.own&&SAVE.own[c];const cost=3000,lock=false;rowUI(L,'🏷️ Ustası '+c,lock?'Seviye 6 gerekli':null,mkBtn(has?'✓':fmt(cost),()=>{if(SAVE.money<cost||has||lock)return;addMoney(-cost);SAVE.own=SAVE.own||{};SAVE.own[c]=1;ctr('brand');toast('Kendi markan: '+c);renderTablet()},has||lock||SAVE.money<cost))});
 }
 {const _bc=buyCost;buyCost=function(pid){let c=_bc(pid);if(SAVE.own&&SAVE.own[PBY[pid].cat]&&PBY[pid].tier<2)c=Math.round(c*.7*10)/10;return c}}
 /* rakip market */
@@ -918,7 +919,7 @@ function drawStaff(L){
   SAVE.staff.forEach((s,i)=>{const T=STYPES[s.t];const d=document.createElement('div');d.style.cssText='display:flex;gap:4px';d.appendChild(mkBtn('Zam %10',()=>{s.wage=Math.round(s.wage*1.1);s.sat=Math.min(100,s.sat+15);renderTablet()},false,'y'));d.appendChild(mkBtn('Çıkar',()=>{SAVE.staff.splice(i,1);syncStaff();renderTablet()},false,'r'));
     rowUI(L,T.ic+' <b>'+s.name+'</b> · '+T.n,'Maaş '+fmt(s.wage)+'/gün · tecrübe '+Math.round(s.sk)+' · performans %'+Math.round(sSpeed(s)*100)+' · memnuniyet %'+Math.round(s.sat),d)});
   rowUI(L,'<b>İşe al</b>','İşe alım ücreti = 3 günlük maaş');
-  Object.keys(STYPES).forEach(k=>rowUI(L,STYPES[k].ic+' '+STYPES[k].n,'Maaş ~'+fmt(STYPES[k].wage)+'/gün',mkBtn(SAVE.staff.length>=maxStaff()?'Dolu':fmt(STYPES[k].wage*3),()=>{hire(k);renderTablet()},SAVE.money<STYPES[k].wage*3||SAVE.staff.length>=maxStaff(),'g')));
+  Object.keys(STYPES).forEach(k=>rowUI(L,STYPES[k].ic+' '+STYPES[k].n,'Maaş ~'+fmt(STYPES[k].wage)+'/gün',mkBtn(fmt(STYPES[k].wage*3),()=>{hire(k);renderTablet()},SAVE.money<STYPES[k].wage*3||SAVE.staff.length>=maxStaff(),'g')));
 }
 /* kampanya */
 let campSel={cat:'İçecek',pct:15,days:2};
@@ -1141,10 +1142,10 @@ function drawBranch(L){
   SAVE.br=SAVE.br||[];rowUI(L,'<b>🏛️ Belediye — Şubeler</b>','Şube lisansı + kuruluş: seviye 10+. Şubeler günlük kâr getirir; stok yatırımı ve müdür gerekir.');
   SAVE.br.forEach((b,i)=>{const d=document.createElement('div');d.style.cssText='display:flex;gap:4px';d.appendChild(mkBtn('Stok +₺2000',()=>{if(SAVE.money<2000)return;addMoney(-2000);b.stock+=2000;renderTablet()},SAVE.money<2000));d.appendChild(mkBtn(b.mgr?'Müdür ✓':'Müdür ₺1500',()=>{if(b.mgr||SAVE.money<1500)return;addMoney(-1500);b.mgr=1;renderTablet()},b.mgr||SAVE.money<1500,'g'));
     rowUI(L,'🏬 <b>'+b.n+'</b>','Stok yatırımı '+fmt(b.stock)+' · son kâr '+fmt(b.last||0)+' · müdür '+(b.mgr?'var':'yok (kâr yarım)'),d)});
-  if(SAVE.br.length<3){const cost=25000*(SAVE.br.length+1),lock=level()<10;rowUI(L,'Yeni şube: '+BR_N[SAVE.br.length],lock?'Seviye 10 gerekli':'Lisans + kuruluş '+fmt(cost),mkBtn(fmt(cost),()=>{if(SAVE.money<cost||lock)return;addMoney(-cost);SAVE.br.push({n:BR_N[SAVE.br.length],stock:3000,mgr:0,last:0});logEv('🏬 Yeni şube açıldı');toast('🏬 Yeni şube!');ctr('branch');renderTablet()},lock||SAVE.money<cost,'g'))}
+  if(SAVE.br.length<3){const cost=25000*(SAVE.br.length+1),lock=false;rowUI(L,'Yeni şube: '+BR_N[SAVE.br.length],lock?'Seviye 10 gerekli':'Lisans + kuruluş '+fmt(cost),mkBtn(fmt(cost),()=>{if(SAVE.money<cost||lock)return;addMoney(-cost);SAVE.br.push({n:BR_N[SAVE.br.length],stock:3000,mgr:0,last:0});logEv('🏬 Yeni şube açıldı');toast('🏬 Yeni şube!');ctr('branch');renderTablet()},lock||SAVE.money<cost,'g'))}
   const tax=Math.round((SAVE.today.income||0)*.0);rowUI(L,'🧾 Vergi','Her 10 günde gelirin %3\'ü otomatik ödenir');
   rowUI(L,'<b>Araçlar</b>',null);
-  [['transpalet','Elektrikli transpalet','Aynı üründen en çok 3 koliyi birleştirip taşırsın',3500,3],['forklift','Forklift','Koli taşıma ×2, dizme hızı ×2',7000,5],['panelvan','Panelvan','Toptancıdan günlük 80 adet',10000,6],['kamyonet','Kamyonet','Toptancıdan günlük 200 adet',16000,8],['cam','Güvenlik kameraları','Hırsız şüphelisi işaretlenir',2500,3],['alarm','Alarm sistemi','Hırsız kapıda %60 yakalanır',3000,4],['gen','Jeneratör','Elektrik kesintisinde soğutucular çalışır (yakıt gerekir)',7000,5]].forEach(([k,n,d,c,l])=>{const has=SAVE.upg[k],lock=l>level();rowUI(L,'🚛 <b>'+n+'</b>',d+(lock?' · Seviye '+l:''),mkBtn(has?'✓':fmt(c),()=>{if(SAVE.money<c||has||lock)return;addMoney(-c);SAVE.upg[k]=1;ctr('upg');if(k==='kamyonet')SAVE.upg.panelvan=1;if(W.own)W.own.visible=!!SAVE.upg.panelvan;toast('Alındı: '+n);renderTablet()},has||lock||SAVE.money<c,'g'))});
+  [['transpalet','Elektrikli transpalet','Aynı üründen en çok 3 koliyi birleştirip taşırsın',3500,3],['forklift','Forklift','Koli taşıma ×2, dizme hızı ×2',7000,5],['panelvan','Panelvan','Toptancıdan günlük 80 adet',10000,6],['kamyonet','Kamyonet','Toptancıdan günlük 200 adet',16000,8],['cam','Güvenlik kameraları','Hırsız şüphelisi işaretlenir',2500,3],['alarm','Alarm sistemi','Hırsız kapıda %60 yakalanır',3000,4],['gen','Jeneratör','Elektrik kesintisinde soğutucular çalışır (yakıt gerekir)',7000,5]].forEach(([k,n,d,c,l])=>{const has=SAVE.upg[k],lock=false;rowUI(L,'🚛 <b>'+n+'</b>',d+(lock?' · Seviye '+l:''),mkBtn(has?'✓':fmt(c),()=>{if(SAVE.money<c||has||lock)return;addMoney(-c);SAVE.upg[k]=1;ctr('upg');if(k==='kamyonet')SAVE.upg.panelvan=1;if(W.own)W.own.visible=!!SAVE.upg.panelvan;toast('Alındı: '+n);renderTablet()},has||lock||SAVE.money<c,'g'))});
 }
 let ONL=[];
 function genOnline(){ONL=[];const n=ri(1,3+Math.floor(level()/4));const pool=PRODS.filter(p=>unlocked(p)&&p.tier===1);for(let i=0;i<n;i++){const it=[];for(let k=0;k<ri(2,4);k++){const p=pick(pool);if(!it.some(x=>x.pid===p.id))it.push({pid:p.id,q:ri(1,3)})}ONL.push({items:it,fee:ri(15,35),by:SAVE.day*1440+SAVE.time+240})}SAVE.onl=ONL}
@@ -1399,9 +1400,9 @@ $('sumok').onclick=()=>{closeOv('sum');for(const k in missCount)delete missCount
 function truckTick(dt){
   const T=W.truck;
   if(truckSt.m==='idle'){const d=deliverDue();if(d&&gameOn){truckSt.m='in';T.position.x=-34}}
-  else if(truckSt.m==='in'){T.position.x=Math.min(-9.5,T.position.x+dt*9);if(T.position.x>=-9.5){truckSt={m:'wait',t:3.5};const n=deliverOrders();toast('🚚 Tedarik tırı geldi — '+n+' koli teslimat bölgesinde');SND.door()}}
+  else if(truckSt.m==='in'){T.position.x=Math.min(-9.5,T.position.x+dt*16);if(T.position.x>=-9.5){truckSt={m:'wait',t:2};const n=deliverOrders();toast('🚚 Tedarik tırı geldi — '+n+' koli teslimat bölgesinde');SND.door()}}
   else if(truckSt.m==='wait'){truckSt.t-=dt;if(truckSt.t<=0)truckSt.m='out'}
-  else if(truckSt.m==='out'){T.position.x+=dt*9;if(T.position.x>34){truckSt.m='idle';T.position.x=-34}}
+  else if(truckSt.m==='out'){T.position.x+=dt*16;if(T.position.x>34){truckSt.m='idle';T.position.x=-34}}
 }
 const deliverDue=()=>{const now=SAVE.day*1440+SAVE.time;return SAVE.orders.some(o=>o.at<=now)};
 function frame(now){

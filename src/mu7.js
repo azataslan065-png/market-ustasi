@@ -31,9 +31,9 @@ $('sumok').onclick=()=>{closeOv('sum');for(const k in missCount)delete missCount
 function truckTick(dt){
   const T=W.truck;
   if(truckSt.m==='idle'){const d=deliverDue();if(d&&gameOn){truckSt.m='in';T.position.x=-34}}
-  else if(truckSt.m==='in'){T.position.x=Math.min(-9.5,T.position.x+dt*9);if(T.position.x>=-9.5){truckSt={m:'wait',t:3.5};const n=deliverOrders();toast('🚚 Tedarik tırı geldi — '+n+' koli teslimat bölgesinde');SND.door()}}
+  else if(truckSt.m==='in'){T.position.x=Math.min(-9.5,T.position.x+dt*16);if(T.position.x>=-9.5){truckSt={m:'wait',t:2};const n=deliverOrders();toast('🚚 Tedarik tırı geldi — '+n+' koli teslimat bölgesinde');SND.door()}}
   else if(truckSt.m==='wait'){truckSt.t-=dt;if(truckSt.t<=0)truckSt.m='out'}
-  else if(truckSt.m==='out'){T.position.x+=dt*9;if(T.position.x>34){truckSt.m='idle';T.position.x=-34}}
+  else if(truckSt.m==='out'){T.position.x+=dt*16;if(T.position.x>34){truckSt.m='idle';T.position.x=-34}}
 }
 const deliverDue=()=>{const now=SAVE.day*1440+SAVE.time;return SAVE.orders.some(o=>o.at<=now)};
 function frame(now){

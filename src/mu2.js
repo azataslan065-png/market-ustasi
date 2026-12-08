@@ -62,7 +62,7 @@ const suppOf=pid=>{const t=SAVE.supp[PBY[pid].bi];return t==null?1:t};
 const mref=pid=>PBY[pid].price*SAVE.infl*trendOf(pid);                     // piyasa fiyatı
 let buyCost=pid=>Math.round(PBY[pid].cost*SAVE.infl*suppOf(pid)*10)/10; // tedarik maliyeti
 const myPrice=pid=>SAVE.price[pid]!=null?SAVE.price[pid]:Math.round(PBY[pid].price*SAVE.infl*10)/10;
-const unlocked=p=>p.lvl-(SAVE.cats[p.cat]?2:0)<=level();
+const unlocked=p=>true; // seviye kilidi yok
 function addMoney(n,kind){SAVE.money+=n;if(n>0){SAVE.today.income+=n;SAVE.stats.income+=n}else{SAVE.today.expense-=n;SAVE.stats.expense-=n}}
 
 /* kampanya, özel günler, araştırma */

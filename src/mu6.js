@@ -111,8 +111,8 @@ function renderTablet(){
    r.style.cssText='position:sticky;top:-1px;z-index:5;background:#16212c;box-shadow:0 4px 8px #0008'}
   if(tab==='ord')drawOrder(L);else if(tab==='prc')drawPrices(L);else if(tab==='up')drawUpgrades(L);else if(tab==='st')drawStatus(L);else if(typeof TAB_FN!=='undefined'&&TAB_FN[tab])TAB_FN[tab](L);
 }
-function nextDelivery(){const now=SAVE.day*1440+SAVE.time;const slots=[9*60,15*60];for(const d of [SAVE.day,SAVE.day+1])for(const s of slots){const t=d*1440+s;if(t>now+20)return t}return now+600}
-function delivTxt(t){const d=Math.floor(t/1440),m=t%1440;return (d>SAVE.day?'yarın ':'bugün ')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function nextDelivery(){return SAVE.day*1440+SAVE.time;const now=SAVE.day*1440+SAVE.time;const slots=[9*60,15*60];for(const d of [SAVE.day,SAVE.day+1])for(const s of slots){const t=d*1440+s;if(t>now+20)return t}return now+600}
+function delivTxt(t){if(t<=SAVE.day*1440+SAVE.time+1)return '5 saniye içinde';const d=Math.floor(t/1440),m=t%1440;return (d>SAVE.day?'yarın ':'bugün ')+String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function drawOrder(L){
   const cats=['Hepsi','🔥 Talep görenler'].concat(CATS);const sel=document.createElement('select');sel.className='sel2';cats.forEach(c=>{const o=document.createElement('option');o.textContent=c;if(c===selCat)o.selected=true;sel.appendChild(o)});sel.onchange=()=>{selCat=sel.value;renderTablet()};
   rowUI(L,'Kategori',null,sel);
@@ -138,7 +138,7 @@ function drawPrices(L){
 const hasAnyStock=pid=>FXD.some(f=>SAVE.fx[f.id].own&&SAVE.fx[f.id].slots.some(S=>S.p===pid&&S.n>0));
 function drawUpgrades(L){
   rowUI(L,'<b>Raflar ve dolaplar</b>','Yeni ünite alınca ürün kapasitesi artar');
-  FXD.filter(f=>!SAVE.fx[f.id].own).forEach(f=>{const lock=f.lvl>level();rowUI(L,(f.type==='gond'?'🗄️ Raf ünitesi':f.type==='fridge'?'❄️ Buzdolabı':'🧊 Dondurucu')+' <small style="display:inline">('+f.id+')</small>',lock?'Seviye '+f.lvl+' gerekli':'12 / 8 / 6 ürün yeri',mkBtn(fmt(f.cost),()=>{if(SAVE.money<f.cost||lock)return;addMoney(-f.cost);SAVE.fx[f.id].own=1;refreshFixture(W.fx[f.id]);rebuildCols();toast('Satın alındı');renderTablet()},lock||SAVE.money<f.cost,'g'))});
+  FXD.filter(f=>!SAVE.fx[f.id].own).forEach(f=>{const lock=false;rowUI(L,(f.type==='gond'?'🗄️ Raf ünitesi':f.type==='fridge'?'❄️ Buzdolabı':'🧊 Dondurucu')+' <small style="display:inline">('+f.id+')</small>',lock?'Seviye '+f.lvl+' gerekli':'12 / 8 / 6 ürün yeri',mkBtn(fmt(f.cost),()=>{if(SAVE.money<f.cost||lock)return;addMoney(-f.cost);SAVE.fx[f.id].own=1;refreshFixture(W.fx[f.id]);rebuildCols();toast('Satın alındı');renderTablet()},lock||SAVE.money<f.cost,'g'))});
   if(typeof drawUpgradesX==='function')drawUpgradesX(L);
 }
 function drawStatus(L){
