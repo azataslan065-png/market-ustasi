@@ -884,12 +884,12 @@ let bankSel={amt:5000,term:10,msg:'',offer:0};
 function bankCheck(amt){ // banka kararı: {ok,max,why}
   const n=LN().length,lim=creditLimit(),avail=lim;
   if(n>=3)return{ok:false,max:0,why:'En fazla 3 aktif kredi çekebilirsin. Birini kapat.'};
-  if(amt<=avail)return{ok:true,max:avail,why:''};
-  return{ok:false,max:Math.floor(avail/100)*100,why:'Talebin limiti aşıyor. Banka en fazla '+fmt(Math.floor(avail/100)*100)+' onaylayabilir.'}}
+  if(amt<=1e9)return{ok:true,max:avail,why:''};
+  return{ok:false,max:0,why:'Tutar çok büyük.'}}
 function takeLoan(amt,term){const r=loanRate(),tot=Math.round(amt*(1+r*term));LN().push({principal:amt,left:tot,inst:Math.ceil(tot/term),days:term,rate:r});addMoney(amt);logEv('🏦 '+fmt(amt)+' kredi alındı ('+term+' gün, toplam '+fmt(tot)+')');toast('🏦 Kredi onaylandı: '+fmt(amt));ctr('loanTaken')}
 function drawBank(L){
   const loans=LN(),lim=creditLimit(),debt=debtTotal(),avail=lim;
-  rowUI(L,'<b>🏦 Banka</b>','Market puanın '+SAVE.rep.toFixed(1)+'⭐ · Seviye '+level()+' · Kredi başına limit '+fmt(lim)+' · Toplam borç '+fmt(debt)+' · Faiz günlük %'+(loanRate()*100).toFixed(1).replace('.',',')+' · Kredi '+loans.length+'/3');
+  rowUI(L,'<b>🏦 Banka</b>','Market puanın '+SAVE.rep.toFixed(1)+'⭐ · Seviye '+level()+' · Üst limit yok · Toplam borç '+fmt(debt)+' · Faiz günlük %'+(loanRate()*100).toFixed(1).replace('.',',')+' · Kredi '+loans.length+'/3');
   loans.forEach((l,i)=>{rowUI(L,'📄 Kredi '+(i+1)+' · çekilen '+fmt(l.principal),'Kalan borç '+fmt(l.left)+' · günlük taksit '+fmt(l.inst)+' · '+l.days+' gün kaldı',mkBtn('Öde '+fmt(l.left),()=>{if(SAVE.money<l.left)return toast('Yetersiz para');addMoney(-l.left);loans.splice(loans.indexOf(l),1);ctr('loanPaid');renderTablet()},SAVE.money<l.left,'g'))});
   if(loans.length>=3){rowUI(L,'En fazla 3 aktif kredi',null);return}
   // talep formu
@@ -902,7 +902,7 @@ function drawBank(L){
   const lab=document.createElement('div');lab.innerHTML='İstediğin tutar';row.appendChild(lab);row.appendChild(inp);row.appendChild(sel);row.appendChild(prev);
   L.appendChild(row);
   const q=document.createElement('div');q.className='row';q.style.gap='6px';
-  [[.25,'%25'],[.5,'%50'],[.75,'%75'],[1,'Limit']].forEach(([f,n])=>q.appendChild(mkBtn(n,()=>{inp.value=Math.max(1000,Math.floor(avail*f/100)*100);upd()})));
+  [[5000,'₺5B'],[10000,'₺10B'],[25000,'₺25B'],[50000,'₺50B'],[100000,'₺100B']].forEach(([v,n])=>q.appendChild(mkBtn(n,()=>{inp.value=v;upd()})));
   L.appendChild(q);
   const msg=document.createElement('div');msg.style.cssText='font-size:13px;padding:6px 2px;color:#ffb74d';msg.textContent=bankSel.msg;
   const go=document.createElement('div');go.className='row';
