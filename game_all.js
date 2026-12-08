@@ -740,14 +740,14 @@ function drawStatus(L){
 /* ---------- aşama 2: personel, kampanya, görev/başarım, kredi, rakip, araştırma, kendi marka ---------- */
 const STYPES={kasiyer:{n:'Kasiyer',ic:'🧑‍💼',wage:120,col:0x2a6ab0},raf:{n:'Raf Görevlisi',ic:'📦',wage:105,col:0x3a9a5a},depo:{n:'Depocu',ic:'🏗️',wage:115,col:0x8a6a3a},temizlik:{n:'Temizlik Görevlisi',ic:'🧹',wage:90,col:0x3ab0b0},guvenlik:{n:'Güvenlik',ic:'🛡️',wage:130,col:0x333a4a},mudur:{n:'Müdür Yardımcısı',ic:'🎩',wage:210,col:0x7a3a8a}};
 const SNAMES=['Ahmet','Mehmet','Ali','Mustafa','Hasan','Hüseyin','İbrahim','Murat','Emre','Burak','Can','Kerem','Oğuz','Tolga','Serkan','Volkan','Yusuf','Barış','Cem','Onur'];
-let STAFF=[];const maxStaff=()=>2+Math.floor(level()/2);
+let STAFF=[];const maxStaff=()=>12;
 const mgrMul=()=>SAVE.staff.some(s=>s.t==='mudur')?1.15:1;
 const sSpeed=s=>(.6+.4*s.sk/100)*(.7+.3*s.sat/100)*mgrMul();
 function staffMesh(s){const t=STYPES[s.t];const g=makeCustomerMesh({id:'staff',col:t.col,ic:t.ic});g.userData.bub.visible=false;
   const tag=new THREE.Sprite(new THREE.SpriteMaterial({map:textTex(s.name+' · '+t.n,320,64,'#fff','rgba(20,60,120,.8)','bold 26px system-ui'),transparent:true,depthTest:false}));tag.scale.set(1.3,.26,1);tag.position.y=2.1;tag.renderOrder=9;g.add(tag);return g}
 const HOME={kasiyer:{x:10.2,z:5.4},raf:{x:6,z:6.5},depo:{x:-8,z:7.2},temizlik:{x:-10,z:3},guvenlik:{x:-4.5,z:7.5},mudur:{x:5,z:7.5}};
 function syncStaff(){STAFF.forEach(o=>o.mesh&&scene.remove(o.mesh));STAFF=SAVE.staff.map(s=>{const m=staffMesh(s);const h=HOME[s.t];m.position.set(h.x,0,h.z);scene.add(m);return {s,mesh:m,x:h.x,z:h.z,path:[],st:'idle',tm:0,carry:null,w:0}})}
-function hire(t){const T=STYPES[t];const cost=T.wage*3;if(SAVE.money<cost)return toast('Yetersiz para');if(SAVE.staff.length>=maxStaff())return toast('Personel sınırı (seviye)');
+function hire(t){const T=STYPES[t];const cost=T.wage*3;if(SAVE.money<cost)return toast('Yetersiz para');if(SAVE.staff.length>=maxStaff())return toast('Personel sınırı doldu (12)');
   addMoney(-cost);SAVE.staff.push({id:Date.now()%1e7+Math.floor(Math.random()*999),t,name:pick(SNAMES),sk:ri(25,45),sat:75,wage:Math.round(T.wage*rnd(.9,1.1)),days:0});syncStaff();toast('✅ '+T.n+' işe alındı');ctr('hired')}
 function ctr(k,n){SAVE.ctr=SAVE.ctr||{};SAVE.ctr[k]=(SAVE.ctr[k]||0)+(n||1)}
 function staffAI(o,dt){
@@ -843,7 +843,7 @@ function drawStaff(L){
   SAVE.staff.forEach((s,i)=>{const T=STYPES[s.t];const d=document.createElement('div');d.style.cssText='display:flex;gap:4px';d.appendChild(mkBtn('Zam %10',()=>{s.wage=Math.round(s.wage*1.1);s.sat=Math.min(100,s.sat+15);renderTablet()},false,'y'));d.appendChild(mkBtn('Çıkar',()=>{SAVE.staff.splice(i,1);syncStaff();renderTablet()},false,'r'));
     rowUI(L,T.ic+' <b>'+s.name+'</b> · '+T.n,'Maaş '+fmt(s.wage)+'/gün · tecrübe '+Math.round(s.sk)+' · performans %'+Math.round(sSpeed(s)*100)+' · memnuniyet %'+Math.round(s.sat),d)});
   rowUI(L,'<b>İşe al</b>','İşe alım ücreti = 3 günlük maaş');
-  Object.keys(STYPES).forEach(k=>rowUI(L,STYPES[k].ic+' '+STYPES[k].n,'Maaş ~'+fmt(STYPES[k].wage)+'/gün',mkBtn(fmt(STYPES[k].wage*3),()=>{hire(k);renderTablet()},SAVE.money<STYPES[k].wage*3||SAVE.staff.length>=maxStaff(),'g')));
+  Object.keys(STYPES).forEach(k=>rowUI(L,STYPES[k].ic+' '+STYPES[k].n,'Maaş ~'+fmt(STYPES[k].wage)+'/gün',mkBtn(SAVE.staff.length>=maxStaff()?'Dolu':fmt(STYPES[k].wage*3),()=>{hire(k);renderTablet()},SAVE.money<STYPES[k].wage*3||SAVE.staff.length>=maxStaff(),'g')));
 }
 /* kampanya */
 let campSel={cat:'İçecek',pct:15,days:2};
