@@ -803,21 +803,18 @@ const rivalMul=()=>clamp(rivalIdx()/Math.max(.7,avgPriceIdx()),.7,1.25);
 /* kredi */
 const LN=()=>{if(SAVE.loan){(SAVE.loans=SAVE.loans||[]).push({principal:SAVE.loan.left,left:SAVE.loan.left,inst:SAVE.loan.inst,days:SAVE.loan.days,rate:.015});SAVE.loan=null}return SAVE.loans=SAVE.loans||[]};
 const debtTotal=()=>LN().reduce((a,l)=>a+l.left,0);
-const creditLimit=()=>Math.round(((SAVE.rep-1)*5000+level()*800)/100)*100;
+const creditLimit=()=>Math.round((6000+SAVE.rep*4000+level()*1000)/100)*100; // her kredi için ayrı üst sınır
 const loanRate=()=>clamp(.021-(SAVE.rep-1)*.003,.009,.021);
 let bankSel={amt:5000,term:10,msg:'',offer:0};
 function bankCheck(amt){ // banka kararı: {ok,max,why}
-  const n=LN().length,debt=debtTotal(),lim=creditLimit(),avail=Math.max(0,lim-debt);
+  const n=LN().length,lim=creditLimit(),avail=lim;
   if(n>=3)return{ok:false,max:0,why:'En fazla 3 aktif kredi çekebilirsin. Birini kapat.'};
-  if(level()<2)return{ok:false,max:0,why:'Banka için en az Seviye 2 gerekli.'};
-  if(SAVE.rep<1.5)return{ok:false,max:0,why:'Market puanın ('+SAVE.rep.toFixed(1)+'⭐) düşük. Banka en az 1,5⭐ istiyor.'};
-  if(avail<1000)return{ok:false,max:avail,why:'Limitin dolu: borcun '+fmt(debt)+' / limit '+fmt(lim)+'. Puanını yükselt veya borç öde.'};
   if(amt<=avail)return{ok:true,max:avail,why:''};
   return{ok:false,max:Math.floor(avail/100)*100,why:'Talebin limiti aşıyor. Banka en fazla '+fmt(Math.floor(avail/100)*100)+' onaylayabilir.'}}
 function takeLoan(amt,term){const r=loanRate(),tot=Math.round(amt*(1+r*term));LN().push({principal:amt,left:tot,inst:Math.ceil(tot/term),days:term,rate:r});addMoney(amt);logEv('🏦 '+fmt(amt)+' kredi alındı ('+term+' gün, toplam '+fmt(tot)+')');toast('🏦 Kredi onaylandı: '+fmt(amt));ctr('loanTaken')}
 function drawBank(L){
-  const loans=LN(),lim=creditLimit(),debt=debtTotal(),avail=Math.max(0,lim-debt);
-  rowUI(L,'<b>🏦 Banka</b>','Market puanın '+SAVE.rep.toFixed(1)+'⭐ · Seviye '+level()+' · Limit '+fmt(lim)+' · Borç '+fmt(debt)+' · Kullanılabilir '+fmt(avail)+' · Faiz günlük %'+(loanRate()*100).toFixed(1).replace('.',',')+' · Kredi '+loans.length+'/3');
+  const loans=LN(),lim=creditLimit(),debt=debtTotal(),avail=lim;
+  rowUI(L,'<b>🏦 Banka</b>','Market puanın '+SAVE.rep.toFixed(1)+'⭐ · Seviye '+level()+' · Kredi başına limit '+fmt(lim)+' · Toplam borç '+fmt(debt)+' · Faiz günlük %'+(loanRate()*100).toFixed(1).replace('.',',')+' · Kredi '+loans.length+'/3');
   loans.forEach((l,i)=>{rowUI(L,'📄 Kredi '+(i+1)+' · çekilen '+fmt(l.principal),'Kalan borç '+fmt(l.left)+' · günlük taksit '+fmt(l.inst)+' · '+l.days+' gün kaldı',mkBtn('Öde '+fmt(l.left),()=>{if(SAVE.money<l.left)return toast('Yetersiz para');addMoney(-l.left);loans.splice(loans.indexOf(l),1);ctr('loanPaid');renderTablet()},SAVE.money<l.left,'g'))});
   if(loans.length>=3){rowUI(L,'En fazla 3 aktif kredi',null);return}
   // talep formu
@@ -1358,7 +1355,7 @@ function openPause(){const B=$('pausebody');B.innerHTML='';
   const g=document.createElement('div');g.className='row';g.innerHTML='<div>Grafik</div>';const gs=document.createElement('select');gs.className='sel2';['Düşük','Orta','Yüksek'].forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;if(i===SET.gfx)o.selected=true;gs.appendChild(o)});gs.onchange=()=>{SET.gfx=+gs.value;saveSet();applyGfx()};g.appendChild(gs);B.appendChild(g);
   const f=document.createElement('div');f.className='row';f.innerHTML='<div>FPS sınırı</div>';const fs=document.createElement('select');fs.className='sel2';[30,60,90,120].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;if(n===SET.fps)o.selected=true;fs.appendChild(o)});fs.onchange=()=>{SET.fps=+fs.value;saveSet()};f.appendChild(fs);B.appendChild(f);
   const lg=document.createElement('div');lg.className='row';lg.innerHTML='<div>Dil</div><b>Türkçe</b>';B.appendChild(lg);
-  const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 8 sn, her dokunuşta, uygulamadan çıkarken ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);if(typeof saveUI==='function')saveUI(B);
+  const sv=document.createElement('div');sv.className='row';sv.innerHTML='<div>Kayıt<small>Otomatik kayıt her 8 sn, her dokunuşta, uygulamadan çıkarken ve gün sonunda · bu cihazda saklanır</small></div>';sv.appendChild(mkBtn('Şimdi kaydet',()=>{syncBoxSave();save();toast('Kaydedildi')}));B.appendChild(sv);
   const cr=document.createElement('div');cr.style.cssText='font-size:11px;opacity:.65;padding:8px 4px;line-height:1.4';cr.innerHTML='İnsan modeli: "man sitting" — Ace-of_spades (Sketchfab), CC-BY-4.0';B.appendChild(cr);
   openOv('pause')}
 $('bpause').onclick=openPause;$('presume').onclick=()=>closeOv('pause');$('btab').onclick=()=>{if(gameOn)openTablet()};$('tclose').onclick=()=>closeOv('tablet');
